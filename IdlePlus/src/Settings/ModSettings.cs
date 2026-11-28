@@ -19,7 +19,7 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue, Features.CheckForUpdates);
+			Features.TotalWealthVendorValue, Features.XpHistory, Features.CheckForUpdates);
 
 		public static class Features {
 			public static readonly ToggleSetting CraftCalculator = ToggleSetting.Create(
@@ -43,6 +43,12 @@ namespace IdlePlus.Settings {
 			public static readonly ToggleSetting TotalWealth = ToggleSetting.Create(
 				"feature_totalWealth",
 				"Total wealth shown when hovering the gold in the inventory.",
+				true
+			);
+
+			public static readonly ToggleSetting XpHistory = ToggleSetting.Create(
+				"feature_xpHistory",
+				"Experience gained this session (and last hour / 24 hours on long sessions) when hovering a skill's experience.",
 				true
 			);
 

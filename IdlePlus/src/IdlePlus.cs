@@ -25,7 +25,7 @@ namespace IdlePlus {
 			ModAuthor = "Uraxys",
 			ModID = "idleplus",
 			ModGuid = "dev.uraxys.idleplus",
-			ModVersion = "2.5.1"
+			ModVersion = "2.6.0"
 #if DEBUG
 			             + "-DEBUG";
 #else
@@ -95,6 +95,7 @@ namespace IdlePlus {
 		}
 
 		private static void OnSceneLobby() {
+			global::IdlePlus.Xp.XpHover.LoggedOut();
 			global::IdlePlus.Webhooks.OwnSession.Ended(false);
 			global::IdlePlus.Update.Updater.CheckOnce();
 			// Update the window title to display "Idle Clans".

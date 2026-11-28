@@ -33,6 +33,7 @@ namespace IdlePlus {
 		private static readonly HashSet<int> StartingObjects = new HashSet<int>();
 
 		public void OnApplicationQuit() {
+			global::IdlePlus.Xp.XpHover.Save();
 			global::IdlePlus.Webhooks.OwnSession.Ended(true);
 		}
 
@@ -47,6 +48,7 @@ namespace IdlePlus {
 			global::IdlePlus.Patches.UI.SidebarCollapse.Tick();
 			global::IdlePlus.Webhooks.OwnSession.Tick();
 			global::IdlePlus.Update.Updater.Tick();
+			global::IdlePlus.Xp.XpHover.Tick();
 			
 			// I hate Unity, I really do, the pain of some things, in my other engines I have
 			// implemented these easy methods, just change the window title, maybe the icon, or

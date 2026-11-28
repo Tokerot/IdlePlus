@@ -36,6 +36,11 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
 - **Update check**: when the game starts the mod looks for a newer version on this
   page. If there is one it offers to download and install it for you; otherwise it says
   nothing. Can be turned off in the settings.
+- **Experience gained**: hover a skill's experience at the top of its page to see what
+  you gained in the current session, plus the last hour once the session is longer than
+  an hour and the last 24 hours once it is longer than a day. A session is a
+  stretch of training that skill without a real break; switching between tasks within
+  the skill doesn't end it.
 - **Task queue time**: a total time estimate at the top of the task queue, including
   tasks set to run until out of materials.
 - **Total wealth**: hover the gold display in the inventory. Wealth is saved per account,
