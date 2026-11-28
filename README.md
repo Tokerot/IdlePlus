@@ -53,9 +53,12 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   Works with several game windows open at once.
 - **Texture packs**: change item and monster pictures. Several packs can be active at
   once, in a priority order you choose (Settings > Idle Plus > Texture packs...).
-- **Wallpaper per screen**: a texture pack can hold a different wallpaper for every
-  screen, as `backgrounds/<screen>.png` or `.jpg` (for example `brewing.jpg`,
-  `default.jpg`). See `ScreenWallpapersPack` for a sample.
+- **Wallpaper per screen and per tab**: a texture pack can hold a different wallpaper for every
+  screen, as `backgrounds/<screen>.png` or `.jpg` (for example `brewing.jpg`, `default.jpg`),
+  and for every tab inside a screen, as `<screen>_<tab>` (`combat_haunted_graveyard.jpg`,
+  `smithing_bronze.jpg`, or by position: `cooking_tab2.jpg`). The **Skill Wallpapers** pack on
+  the releases page has a drawn landscape for all 27 screens and 41 tabs; the scripts that
+  draw it are in `tools/wallpapers`.
 - **Task card transparency**: fade the task card background while keeping its text,
   picture and progress bar.
 - **Colour themes**: recolour the interface with presets or a colour wheel,
