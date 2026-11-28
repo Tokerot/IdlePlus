@@ -26,8 +26,9 @@ namespace IdlePlus.Patches.UI {
 			public bool IsApplied;
 		}
 
+		// Always starts expanded: collapsing while the game is still laying out
+		// its interface at launch left the page misaligned.
 		private static bool _collapsed;
-		private static bool _loaded;
 		private static float _nextTick;
 		private static bool _loggedError;
 
@@ -35,8 +36,6 @@ namespace IdlePlus.Patches.UI {
 		private static readonly Edge NavEdge = new Edge(), PageEdge = new Edge();
 		private static float _delta;
 		private static TextMeshProUGUI _toggleLabel;
-
-		private static string SaveFile => Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus", "sidebar.txt");
 
 		/// <summary>Called every frame, does its work a few times a second.</summary>
 		public static void Tick() {
@@ -51,11 +50,6 @@ namespace IdlePlus.Patches.UI {
 		}
 
 		private static void Update() {
-			if (!_loaded) {
-				_loaded = true;
-				_collapsed = (SharedFiles.ReadAllText(SaveFile) ?? "").Trim() == "collapsed";
-			}
-
 			if (_nav == null) {
 				NavEdge.IsApplied = PageEdge.IsApplied = false;
 				_toggleLabel = null;
@@ -77,7 +71,9 @@ namespace IdlePlus.Patches.UI {
 		private static void Collapse() {
 			// The game may lay the sidebar out again (window resized...). If an
 			// edge is no longer where we put it, what's there now is the game's.
+			var moved = false;
 			if (!NavEdge.IsApplied || _nav.offsetMax != NavEdge.Applied) {
+				moved = true;
 				NavEdge.Original = _nav.offsetMax;
 				var collapsedWidth = CollapsedWidth();
 				_delta = Mathf.Max(0, _nav.rect.width - collapsedWidth);
@@ -86,8 +82,11 @@ namespace IdlePlus.Patches.UI {
 				_nav.offsetMax = NavEdge.Applied;
 				IdleLog.Info($"Sidebar collapsed to {collapsedWidth:0} wide (was {collapsedWidth + _delta:0}).");
 			}
-			if (!PageEdge.IsApplied || _page.offsetMin != PageEdge.Applied) {
-				PageEdge.Original = _page.offsetMin;
+			// The page follows the sidebar: if the sidebar's width changed, the
+			// page has to be moved again by the new amount.
+			var pageReset = !PageEdge.IsApplied || _page.offsetMin != PageEdge.Applied;
+			if (pageReset || moved) {
+				if (pageReset) PageEdge.Original = _page.offsetMin;
 				PageEdge.Applied = PageEdge.Original - new Vector2(_delta, 0);
 				PageEdge.IsApplied = true;
 				_page.offsetMin = PageEdge.Applied;
@@ -189,8 +188,6 @@ namespace IdlePlus.Patches.UI {
 		private static void Toggle() {
 			_collapsed = !_collapsed;
 			_nextTick = 0;
-			try { SharedFiles.WriteAllText(SaveFile, _collapsed ? "collapsed" : "expanded"); }
-			catch (Exception e) { IdleLog.Warn("Couldn't save the sidebar state: " + e.Message); }
 		}
 	}
 }
