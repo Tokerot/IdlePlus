@@ -237,6 +237,8 @@ namespace IdlePlus.Update {
 					CreateNoWindow = true,
 					WorkingDirectory = Path.GetDirectoryName(exe) ?? ""
 				};
+				// Without this the restarted game would come up without the mod loader.
+				global::IdlePlus.Tabs.Win32.ForFreshGame(start);
 				Process.Start(start);
 				IdleLog.Info("Restarting the game to use the updated Idle Plus.");
 				Application.Quit();

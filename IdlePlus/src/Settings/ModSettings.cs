@@ -19,7 +19,8 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue, Features.XpHistory, Features.CheckForUpdates);
+			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton,
+			Features.CheckForUpdates);
 
 		public static class Features {
 			public static readonly ToggleSetting CraftCalculator = ToggleSetting.Create(
@@ -49,6 +50,19 @@ namespace IdlePlus.Settings {
 			public static readonly ToggleSetting XpHistory = ToggleSetting.Create(
 				"feature_xpHistory",
 				"Experience gained this session (and last hour / 24 hours on long sessions) when hovering a skill's experience.",
+				true
+			);
+
+			public static readonly DropdownSetting AccountTabs = DropdownSetting.Create(
+				"feature_accountTabs",
+				"Account tabs: a strip to switch between your open game windows, add one, or lay them out side by side.",
+				1,
+				"Off", "With 2+ game windows", "Always"
+			);
+
+			public static readonly ToggleSetting AccountTabsOneTaskbarButton = ToggleSetting.Create(
+				"feature_accountTabsOneTaskbarButton",
+				"Account tabs: show one taskbar button for all game windows.",
 				true
 			);
 

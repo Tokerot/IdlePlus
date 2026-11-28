@@ -181,6 +181,7 @@ namespace IdlePlus.Webhooks {
 		private static void PlayerDied(string player) {
 			try {
 				if (string.IsNullOrEmpty(player) || player == "Unknown") return;
+				if (string.Equals(player, Me(), StringComparison.OrdinalIgnoreCase)) global::IdlePlus.Tabs.WindowTabs.NeedAttention();
 				var now = Time.unscaledTime;
 				var key = player.ToLowerInvariant();
 				if (RecentDeaths.TryGetValue(key, out var last) && now - last < 8f) return;
@@ -318,8 +319,13 @@ namespace IdlePlus.Webhooks {
 
 		public static void QueueNotice(TaskQueueStateMessage __0) {
 			try {
-				if (__0 == null || !WebhookSender.Enabled(WebhookKind.Tasks)) return;
+				if (__0 == null) return;
 				var notice = (TaskQueueNotice)__0.Notice;
+				// Mark this window's tab, whether or not webhooks are used.
+				if (__0.QueueFinished || notice == TaskQueueNotice.Died || notice == TaskQueueNotice.PausedIdle ||
+				    notice == TaskQueueNotice.Paused || notice == TaskQueueNotice.StartFailed)
+					global::IdlePlus.Tabs.WindowTabs.NeedAttention();
+				if (!WebhookSender.Enabled(WebhookKind.Tasks)) return;
 				string text = null;
 				if (__0.QueueFinished) text = $"{Me()}'s task queue finished.";
 				else if (notice == TaskQueueNotice.Died) text = $"{Me()} died, the task queue stopped.";

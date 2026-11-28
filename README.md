@@ -41,6 +41,11 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   an hour and the last 24 hours once it is longer than a day. A session is a
   stretch of training that skill without a real break; switching between tasks within
   the skill doesn't end it.
+- **Account tabs**: for playing several accounts. Each game window shows a strip with a
+  tab per open window; clicking one brings that window forward in the same place, like
+  tabs in a browser (also Ctrl+1..9 and Ctrl+Tab). A `+` starts another game window, a
+  layout menu puts the windows side by side, stacked or in a grid, and only one window
+  has a taskbar button. A tab is marked when that account went idle or died.
 - **Task queue time**: a total time estimate at the top of the task queue, including
   tasks set to run until out of materials.
 - **Total wealth**: hover the gold display in the inventory. Wealth is saved per account,
