@@ -57,7 +57,27 @@ namespace IdlePlus.Update {
 		private static string _shownVersionText;
 
 		private static string Folder => Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus");
-		private static string DllPath => Path.Combine(Folder, "IdlePlus.dll");
+		// Where the mod's file actually is. Most people have it in plugins/IdlePlus, but it also
+		// works straight in the plugins folder or in a folder with another name, and the update
+		// has to replace that file, wherever it is.
+		private static string _dllPath;
+		private static string DllPath {
+			get {
+				if (_dllPath != null) return _dllPath;
+				var standard = Path.Combine(Folder, "IdlePlus.dll");
+				try {
+					// The file this running mod was loaded from.
+					var loaded = typeof(global::IdlePlus.IdlePlus).Assembly.Location;
+					if (!string.IsNullOrEmpty(loaded) && File.Exists(loaded)) return _dllPath = loaded;
+				} catch { /* fall through */ }
+				if (File.Exists(standard)) return _dllPath = standard;
+				try {
+					var found = Directory.GetFiles(BepInEx.Paths.PluginPath, "IdlePlus.dll", SearchOption.AllDirectories);
+					if (found.Length > 0) return _dllPath = found[0];
+				} catch { /* fall through */ }
+				return standard;
+			}
+		}
 		private static string SkipFile => Path.Combine(Folder, "update-skip.txt");
 		private static string InstalledFile => Path.Combine(Folder, "update-installed.txt");
 		private static string NotesFile => Path.Combine(Folder, "update-notes.txt");
@@ -71,6 +91,13 @@ namespace IdlePlus.Update {
 			_nextCheck = Time.unscaledTime + CheckEvery;
 			try {
 				UpdateCore.CleanUp(DllPath);
+				try {
+					var plugins = Path.GetFullPath(BepInEx.Paths.PluginPath);
+					var where = Path.GetFullPath(DllPath);
+					IdleLog.Info("Idle Plus is installed at plugins" +
+					             (where.StartsWith(plugins, StringComparison.OrdinalIgnoreCase) ? where.Substring(plugins.Length) : " (elsewhere)") +
+					             (File.Exists(where) ? "" : " (file not found)"));
+				} catch { /* only a note for the log */ }
 
 				var installed = (SharedFiles.ReadAllText(InstalledFile) ?? "").Trim();
 				if (installed.Length > 0 && !UpdateCore.IsNewer(installed, Current)) {
