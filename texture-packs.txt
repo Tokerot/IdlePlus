@@ -1,0 +1,11 @@
+# Texture packs Idle Plus can download. Read by the game (Settings > Idle Plus > Texture packs).
+# A pack is a [Name] line followed by key=value lines. The name must match the name in the
+# pack's texturepack.txt. Raise version when the zip changes; sha256 and size are of the zip.
+
+[Skill Wallpapers]
+author=Idle Plus
+version=2
+description=A drawn landscape for every screen and every tab, themed to its skill.
+url=https://github.com/Tokerot/IdlePlus/releases/download/texture-packs/SkillWallpapersPack.zip
+sha256=36e89fc930944a9a1b8e543f3303bd53fce1586d9f8a1820bb0e7c2dd391e086
+size=5295861
