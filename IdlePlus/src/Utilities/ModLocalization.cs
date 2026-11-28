@@ -133,7 +133,7 @@ namespace IdlePlus.Utilities {
 				return key;
 			}
 			
-			if (arguments.Length == 0) return LocalizationManager.GetLocalizedValue(key);
+			if (arguments.Length == 0) return LocalizationManager.GetLocalizedValue(key, Language.None);
 			
 			var arg1 = GetArgument(arguments, 0);
 			if (arguments.Length == 1) return LocalizationManager.GetLocalizedValue(key, arg1);

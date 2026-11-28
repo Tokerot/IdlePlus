@@ -24,7 +24,7 @@ namespace IdlePlus.API.Utility.Game {
 				ItemsByLocalizedNameLowered.Clear();
 				
 				foreach (var item in ItemDatabase.ItemList._values) {
-					if (item.CosmeticScrollEffect != WeaponEffectType.None) continue;
+					if (item.CosmeticScrollEffect != ItemEffectType.None) continue;
 
 					string name;
 					if (item.MasteryCapeType == MasteryCapeType.None) 
@@ -86,7 +86,7 @@ namespace IdlePlus.API.Utility.Game {
 		// Extensions
 
 		public static string IdlePlus_GetLocalizedEnglishName(this Item item) {
-			if (item.CosmeticScrollEffect != WeaponEffectType.None) return item.Name;
+			if (item.CosmeticScrollEffect != ItemEffectType.None) return item.Name;
 			
 			if (item.MasteryCapeType == MasteryCapeType.None) 
 				return LocalizationManager.GetLocalizedValue(item.Name, Language.English);

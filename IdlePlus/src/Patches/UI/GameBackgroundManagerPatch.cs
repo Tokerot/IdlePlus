@@ -26,6 +26,9 @@ namespace IdlePlus.Patches.UI {
 				// Check if we have any backgrounds in the texture pack.
 				BackgroundType? updated = null;
 				foreach (var entry in _backgrounds) {
+					// Packs with a "backgrounds" folder handle the normal game background per screen.
+					if (entry.Value == "default" && TexturePackManager.CurrentPack != null &&
+					    TexturePackManager.CurrentPack.HasBackgrounds) continue;
 					var sprite = TexturePackManager.CurrentPack?.TryGetMiscSprite($@"background\{entry.Value}");
 					if (!sprite) continue;
 					

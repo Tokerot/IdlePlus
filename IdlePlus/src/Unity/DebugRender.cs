@@ -8,6 +8,9 @@ namespace IdlePlus.Unity {
 	
 	[RegisterIl2Cpp]
 	public class DebugRender : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public DebugRender(System.IntPtr pointer) : base(pointer) { }
+
 
 		private GameObject _dummy;
 		private RectTransform _rectTransform;

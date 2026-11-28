@@ -12,6 +12,9 @@ namespace IdlePlus.Settings.Unity {
 	
 	[RegisterIl2Cpp]
 	public class SettingsSection : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public SettingsSection(System.IntPtr pointer) : base(pointer) { }
+
 
 		private static readonly Color SectionColor = new Color(0.046f, 0.1575f, 0.2075f, 1f);
 		private static GameObject _prefab;

@@ -7,6 +7,9 @@ namespace IdlePlus.Unity {
 	
 	[RegisterIl2Cpp]
 	public class MatchParentSize : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public MatchParentSize(System.IntPtr pointer) : base(pointer) { }
+
 
 		private RectTransform _parentRect;
 		private RectTransform _rect;

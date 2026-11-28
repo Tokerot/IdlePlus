@@ -1,0 +1,38 @@
+One wallpaper per screen. Replace any of these with your own picture, keeping the file name.
+PNG and JPG both work (.png, .jpg, .jpeg). 1280x720 or 1920x1080 is ideal; other shapes are
+cropped to fill the window, not stretched.
+
+default is used for every screen that has no picture of its own, so you can delete the ones
+you don't want. Raids, boss fights and minigames keep the game's own backgrounds
+(those can still be replaced the old way, in misc/background).
+
+File names:
+  default
+  homepage
+  inventory
+  guild
+  localmarket
+  playermarket
+  leaderboards
+  housing
+  woodcutting
+  fishing
+  mining
+  foraging
+  farming
+  carpentry
+  smelting
+  smithing
+  cooking
+  crafting
+  brewing
+  enchanting
+  agility
+  plundering
+  invocation
+  itemcreation
+  combat
+  raids
+  exterminating
+
+Pick the pack in Settings > Idle Plus > Texture Pack, then restart the game.

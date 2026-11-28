@@ -13,6 +13,9 @@ using Il2CppInterop.Runtime.Attributes;
 namespace IdlePlus.Settings.Unity {
 	[RegisterIl2Cpp]
 	public class StringSettingEntry : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public StringSettingEntry(System.IntPtr pointer) : base(pointer) { }
+
 		public StringSetting Setting;
 		private bool _initialized;
 		private TMP_InputField _inputField;

@@ -33,7 +33,7 @@ namespace IdlePlus.API.Utility.Game {
 			var guildManager = GuildManager.Instance;
 			if (guildManager == null) return false;
 			var guild = guildManager.OurGuild;
-			return guild != null && guild.UpgradeIsUnlocked(type);
+			return guild != null && guild.Upgrades.IsUnlocked(type);
 		}
 	}
 }

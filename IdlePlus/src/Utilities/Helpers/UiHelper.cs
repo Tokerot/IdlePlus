@@ -32,7 +32,7 @@ namespace IdlePlus.Utilities.Helpers {
 		private static void InitializeDropdown() {
 			var copyDropdown =
 				GameObjects.FindByPathNonNull(
-					"PopupManager/Canvas/HardPopups/SettingsPopup2/Panels/GeneralSection/LanguageDropdown (1)");
+					"PopupManager/Canvas/HardPopups/SettingsPopup2/Panels/GeneralSection/General/Scroll/Content/LanguageDropdown (1)");
 			
 			_baseDropdown = Object.Instantiate(copyDropdown, PrefabContainer.transform, false);
 			_baseDropdown.name = "IdlePlusDropdown";
@@ -57,7 +57,7 @@ namespace IdlePlus.Utilities.Helpers {
 
 		private static void InitializeToggle() {
 			var copyToggle = GameObjects.FindByPathNonNull(
-				"PopupManager/Canvas/HardPopups/SettingsPopup2/Panels/GeneralSection/ScreenSleepToggle/Toggle");
+				"PopupManager/Canvas/HardPopups/SettingsPopup2/Panels/GeneralSection/General/Scroll/Content/MobileSection/ScreenSleepToggle/Toggle");
 			
 			_baseToggle = Object.Instantiate(copyToggle, PrefabContainer.transform, false);
 			_baseToggle.name = "IdlePlusToggle";

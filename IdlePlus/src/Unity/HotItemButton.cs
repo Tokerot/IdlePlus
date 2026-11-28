@@ -11,6 +11,9 @@ namespace IdlePlus.Unity {
 	
 	[RegisterIl2Cpp]
 	public class HotItemButton : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public HotItemButton(System.IntPtr pointer) : base(pointer) { }
+
 
 		private bool _initialized;
 

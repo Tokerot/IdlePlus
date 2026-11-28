@@ -1,35 +1,49 @@
-# Idle Plus
-Idle Plus is a mod for the game [Idle Clans](https://www.idleclans.com/), designed to enhance 
-the experience with features like *Edit Offer* in the Player Market, *Market Value* on items, 
-*profile viewer*, and more.
+# Idle Plus (updated fork)
+A fork of [Uraxys/IdlePlus](https://github.com/Uraxys/IdlePlus), a mod for the game
+[Idle Clans](https://www.idleclans.com/), brought up to date with the current game
+(Unity 6, BepInEx 6 IL2CPP). Features the game now has built in were removed and new
+ones were added.
+
+**No automation.** The mod only collects and presents information. It never clicks a
+button, confirms an offer or sends anything to the game server for you. The most it
+does is switch screens and fill in a form that you then confirm or cancel yourself.
 
 ## Features
-- **[Texture packs](https://github.com/Uraxys/IdlePlus/wiki/Texture-Pack)**: Change any item or combat monster with a simple texture pack.
-- **Edit offer**: Edit your market offers without having to cancel, claim and remake them.
-- **Display items in chat**: You can hover over item names in chat to see the item's tooltip.
-- **Total wealth**: See your total wealth on your profile page.
-- **Lowest/Highest price on offer**: Easily see if your offer is the lowest or highest by just opening it up and looking at the price line, e.g. `Price: 122 (Lowest 121)`.
-- **Compact numbers in market**: Write your offer price with compact numbers, e.g. `1k`, `8.52m`, `1kk`, `.5b`.
-- **Market value**: See the market value of items while hovering over them.
-- **Shift for total value**: You can hold shift to see the total value of an item in your inventory (value * quantity).
-- **Item tweak**: Items that can't be sold to the game shop won't display a price when hovered over.
-- **Profile view**: View the profile (level, equipped items, upgrades) of anyone in chat by simply clicking on their name - also works in raids.
-- **Enhanced item tooltip**: Item tooltips that display equipment stats, which items a scroll can be used on, and more.
-- **Enhanced inventory stats**: A cleaner stats panel in your inventory.
-- **Enhanced chat commands**: Chat commands using Brigadier, with tab completion and user feedback.
-- **[Webhooks for developers](./WEBHOOKS.md)**: Integrate with external systems via webhooks to receive real-time notifications about in-game events.
-- **And much more planned!**
+- **Craft calculator**: a `$` button on crafting task cards. Enter how many you want and
+  it compares buying the finished item with crafting it, using live market listings,
+  what you own, and your upgrades and boosts (ingredient savings, double loot and so on).
+  - Prices are checked against a fair market value worked out from current listings and
+    the 1, 7 and 30 day averages, so outlier listings in a dry market are ignored.
+  - Owned ingredients are not treated as free: they are valued at what current buy
+    orders would pay for them.
+  - A button next to each item to buy opens the market's buy offer form filled in.
+    Posting the offer is left to you.
+- **Task queue time**: a total time estimate at the top of the task queue, including
+  tasks set to run until out of materials.
+- **Total wealth**: hover the gold display in the inventory. Wealth is saved per account,
+  so default game mode accounts also show each other's wealth and a combined total.
+  Works with several game windows open at once.
+- **Texture packs**: change item and monster pictures. Several packs can be active at
+  once, in a priority order you choose (Settings > Idle Plus > Texture packs...).
+- **Wallpaper per screen**: a texture pack can hold a different wallpaper for every
+  screen, as `backgrounds/<screen>.png` or `.jpg` (for example `brewing.jpg`,
+  `default.jpg`). See `ScreenWallpapersPack` for a sample.
+- **Task card transparency**: fade the task card background while keeping its text,
+  picture and progress bar.
+- **Colour themes**: recolour the interface with presets or a colour wheel.
+- **Market value** on items and **enhanced inventory stats**, from the original mod.
+
+Removed from the original: chat commands and chat item display, profile viewer, edit
+offer, webhooks.
 
 ## Installation
-1. Download BepInEx 6, you can find it [here](https://builds.bepinex.dev/projects/bepinex_be/738/BepInEx-Unity.IL2CPP-win-x86-6.0.0-be.738%2Baf0cba7.zip). 
-*(direct download, if you would rather download it yourself, then you can go [here](https://builds.bepinex.dev/projects/bepinex_be) 
-and download it, make sure to get the x86 version for IL2CPP)*
+1. Download a current BepInEx 6 bleeding edge build for Unity IL2CPP, Windows x64, from [here](https://builds.bepinex.dev/projects/bepinex_be) (this fork was built against be.788).
 2. Open the game folder (right-click the game in steam > Manage > Browse local files).
 3. Optionally, make a backup of Idle Clans (create a copy of the `Idle Clans` folder and rename it to `Idle Clans - Vanilla`).
 4. Extract the contents of the BepInEx zip file directly into the game folder (`Idle Clans`).
 5. Start the game by either running `Idle Clans.exe` or via Steam. BepInEx 6 will install automatically; it should only take a few seconds.
-6. Close the game and download the latest version of the mod from the [releases page](https://github.com/Uraxys/IdlePlus/releases) (`IdlePlus-X.X.X.zip`).
-7. Open the downloaded zip file and move the IdlePlus.dll file into the `plugins` folder (`Idle Clans/BepInEx/plugins`).
+6. Close the game and build the mod (see Contributing below); this fork has no releases yet.
+7. Move the built `IdlePlus.dll` into the `plugins` folder (`Idle Clans/BepInEx/plugins/IdlePlus`). Texture packs go in `plugins/IdlePlus/texturepacks`.
 8. Optionally, turn off the BepInEx console by going into the config (`Idle Clans/BepInEx/config/BepInEx.cfg`) and setting `Enabled` under `[Logging.Console]` to `false`.
 9. Done, you can now start the game and enjoy Idle Plus!
 
@@ -45,19 +59,9 @@ successfully.
 
 Feel free to open a pull request with your changes, I'll be happy to review them when I have the time.
 
-## FAQ
-**Q**: Can I be banned for using this mod?
-<br>**A**: No, you shouldn't be, all the features are fine according to Temsei, and any new ones will be checked before being added.
-
-**Q**: Can you add X feature?
-<br>**A**: Maybe, if you have a feature request, feel free to open an issue [here](https://github.com/Uraxys/IdlePlus/issues) or send me a DM on discord at `uraxys`.
-
-**Q**: Why isn't the mod / X working?
-<br>**A**: Make sure you have the latest version of the mod installed, if you do, and it still isn't working, please open an issue [here](https://github.com/Uraxys/IdlePlus/issues).
-Remember that most features can be disabled, so if a feature is breaking your game, try disabling it.
-
-**Q**: Can I use this mod as a base for my own mod?
-<br>**A**: Yes, you can use this mod as a base for your own mod, just remember to follow the license :)
+## Tests
+`IdlePlus.Tests/CraftSolverTest.cs` checks the craft calculator's maths. Compile it
+together with `IdlePlus/src/Calculator/CraftSolver.cs` using any C# compiler and run it.
 
 ## License
 MIT License

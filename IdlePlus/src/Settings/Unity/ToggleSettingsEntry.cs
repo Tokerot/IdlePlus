@@ -9,6 +9,9 @@ namespace IdlePlus.Settings.Unity {
 	
 	[RegisterIl2Cpp]
 	public class ToggleSettingsEntry : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public ToggleSettingsEntry(System.IntPtr pointer) : base(pointer) { }
+
 		
 		public ToggleSetting Setting;
 		private bool _initialized;

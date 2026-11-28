@@ -114,8 +114,23 @@ namespace IdlePlus.Utilities.Extensions {
 		/// <param name="gameObject">The game object to get or add the component to.</param>
 		/// <param name="action">The action to perform on the component.</param>
 		/// <typeparam name="T">The type of component to get or add.</typeparam>
+		/// <summary>
+		/// Our own component types can't be fetched from objects Unity created
+		/// itself (clones, or objects made with a component list): the component
+		/// is there, but has no usable managed side. Swap it for a fresh one.
+		/// Returns null if the object doesn't have the component at all.
+		/// </summary>
+		private static T Reclaim<T>(GameObject gameObject) where T : Component {
+			var raw = gameObject.GetComponent(Il2CppInterop.Runtime.Il2CppType.Of<T>());
+			if (raw == null) return null;
+			var cast = raw.TryCast<T>();
+			if (cast != null) return cast;
+			Object.DestroyImmediate(raw);
+			return gameObject.AddComponent<T>();
+		}
+
 		public static T With<T>(this GameObject gameObject, Action<T> action = null) where T : Component {
-			var component = gameObject.GetComponent<T>();
+			var component = gameObject.GetComponent<T>() ?? Reclaim<T>(gameObject);
 			if (component == null) component = gameObject.AddComponent<T>();
 			action?.Invoke(component);
 			return component;
@@ -150,7 +165,7 @@ namespace IdlePlus.Utilities.Extensions {
 		/// <typeparam name="T">The type of component to get.</typeparam>
 		/// <exception cref="Exception">Thrown if the component is not found on the GameObject.</exception>
 		public static T Use<T>(this GameObject gameObject, Action<T> action = null) where T : Component {
-			var component = gameObject.GetComponent<T>();
+			var component = gameObject.GetComponent<T>() ?? Reclaim<T>(gameObject);
 			if (component == null) {
 				IdleLog.Error($"Component {typeof(T)} not found on GameObject {gameObject.name}");
 				throw new Exception($"Component {typeof(T)} not found on GameObject {gameObject.name}");

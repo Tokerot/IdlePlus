@@ -1,69 +1,150 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using IdlePlus.API.Event;
-using IdlePlus.Settings;
-using IdlePlus.Settings.Types;
 using IdlePlus.Utilities;
+using UnityEngine;
 
 namespace IdlePlus.TexturePack {
+
+	/// <summary>
+	/// Several texture packs can be active at once. They're kept in priority
+	/// order: when two packs both have a picture for the same thing, the one
+	/// higher in the list is used.
+	/// </summary>
 	public class TexturePackManager {
-		
+
 		public const int PackVersion = 1;
 		private const string TexturePackFile = "texturepack.txt";
-		
+		private const string ActiveFile = "active.txt";
+
 		public static TexturePackManager Instance;
+
+		/// <summary>
+		/// All active packs behind one object, or null when no pack is active.
+		/// Asking it for a picture checks the packs in priority order.
+		/// </summary>
 		public static TexturePack CurrentPack { get; private set; }
 
+		/// <summary>Every pack found in the texturepacks folder.</summary>
+		public static IReadOnlyList<TexturePack> AllPacks => Instance._texturePacks;
+
+		/// <summary>The active packs, highest priority first.</summary>
+		public static IReadOnlyList<TexturePack> ActivePacks => Instance._active;
+
 		private readonly List<TexturePack> _texturePacks = new List<TexturePack>();
-		
+		private List<TexturePack> _active = new List<TexturePack>();
+
+		private static string Folder => Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus", "texturepacks");
+
 		public static void Load() {
 			Instance = new TexturePackManager();
-			
-			// Create the texture pack directory if it doesn't exist.
-			var path = Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus", "texturepacks");
-			Directory.CreateDirectory(path);
-			
-			// Create a README.txt file if it doesn't exist.
-			var readmePath = Path.Combine(path, "README.txt");
-			if (!File.Exists(readmePath)) File.WriteAllText(readmePath, "Place your texture packs here.");
-			
-			// Find all folders inside the texture pack directory.
-			var directories = Directory.GetDirectories(path);
-			foreach (var directory in directories) {
-				// Make sure it is a texture pack by looking after the texture pack file.
-				if (!File.Exists(Path.Combine(directory, TexturePackFile))) continue;
-				var lines = File.ReadAllLines(Path.Combine(directory, TexturePackFile));
-				
-				var meta = PackMeta.Load(directory, lines);
-				if (meta == null) continue;
-				
-				var texturePack = new TexturePack(directory, meta);
-				Instance._texturePacks.Add(texturePack);
+
+			try {
+				Directory.CreateDirectory(Folder);
+				var readmePath = Path.Combine(Folder, "README.txt");
+				try { if (!File.Exists(readmePath)) File.WriteAllText(readmePath, "Place your texture packs here."); }
+				catch (IOException) { /* another game window is writing it */ }
+
+				foreach (var directory in Directory.GetDirectories(Folder)) {
+					// Make sure it is a texture pack by looking after the texture pack file.
+					if (!File.Exists(Path.Combine(directory, TexturePackFile))) continue;
+					var meta = PackMeta.Load(directory, File.ReadAllLines(Path.Combine(directory, TexturePackFile)));
+					if (meta == null) continue;
+					Instance._texturePacks.Add(new TexturePack(directory, meta));
+				}
+
+				IdleLog.Info($"Found {Instance._texturePacks.Count} texture pack(s): " +
+				             string.Join(", ", Instance._texturePacks.ConvertAll(pack => pack.Meta.Name)));
+			} catch (Exception e) {
+				IdleLog.Error("Couldn't read the texture packs folder.", e);
 			}
-			
-			// Create the texture pack options.
-			var options = new string[Instance._texturePacks.Count + 1];
-			options[0] = "None";
-			for (var i = 0; i < Instance._texturePacks.Count; i++)
-				options[i + 1] = Instance._texturePacks[i].Meta.Name;
-			
-			// Create the texture pack setting and handle the loading.
-			ModSettings.TexturePack.CurrentPack = StringDropdownSetting.Create("texturepack_current",
-				true, "Which texture pack to use.", 0, options);
-			ModSettings.TexturePack.CurrentPack.OnLoad = (index, value) => {
-				IdleTasks.Run(() => {
-					if (index == 0) {
-						CurrentPack?.Unload();
-						CurrentPack = null;
-						return;
-					}
-					
-					CurrentPack = Instance._texturePacks.Find(pack => pack.Meta.Name == value);
-					CurrentPack?.Load();
-					
-					Events.IdlePlus.OnTexturepackLoaded.Call();
-				});
-			};
+
+			// Unity isn't ready for textures yet while the plugin loads, wait a frame.
+			IdleTasks.Run(() => Activate(ReadActiveNames(), false));
+		}
+
+		/// <summary>The saved list of active pack names, highest priority first.</summary>
+		private static List<string> ReadActiveNames() {
+			var names = new List<string>();
+			var text = SharedFiles.ReadAllText(Path.Combine(Folder, ActiveFile));
+			if (text == null) return names;
+			foreach (var line in text.Split('\n')) {
+				var name = line.Trim();
+				if (name.Length > 0 && !names.Contains(name)) names.Add(name);
+			}
+			return names;
+		}
+
+		/// <summary>Make these packs the active ones, in this order, and remember it.</summary>
+		public static void SetActive(List<string> names) {
+			try { SharedFiles.WriteAllText(Path.Combine(Folder, ActiveFile), string.Join("\n", names)); }
+			catch (Exception e) { IdleLog.Warn("Couldn't save the active texture packs: " + e.Message); }
+			Activate(names, true);
+		}
+
+		private static void Activate(List<string> names, bool log) {
+			try {
+				var next = new List<TexturePack>();
+				foreach (var name in names) {
+					var pack = Instance._texturePacks.Find(p => p.Meta.Name == name);
+					if (pack == null) { IdleLog.Warn($"The texture pack '{name}' is no longer in the folder."); continue; }
+					next.Add(pack);
+				}
+
+				foreach (var pack in Instance._active) if (!next.Contains(pack)) pack.Unload();
+				foreach (var pack in next) if (!Instance._active.Contains(pack)) pack.Load();
+
+				Instance._active = next;
+				CurrentPack = next.Count == 0 ? null : new CombinedTexturePack(next);
+				IdleLog.Info("Active texture packs, highest priority first: " +
+				             (next.Count == 0 ? "none" : string.Join(" > ", next.ConvertAll(p => p.Meta.Name))));
+				Events.IdlePlus.OnTexturepackLoaded.Call();
+			} catch (Exception e) {
+				IdleLog.Error("Couldn't activate the texture packs.", e);
+			}
+		}
+	}
+
+	/// <summary>Answers from the first active pack that has the picture.</summary>
+	public class CombinedTexturePack : TexturePack {
+
+		private readonly List<TexturePack> _packs;
+
+		public CombinedTexturePack(List<TexturePack> packs) : base(null, null) {
+			_packs = packs;
+		}
+
+		public override bool HasBackgrounds {
+			get { foreach (var pack in _packs) if (pack.HasBackgrounds) return true; return false; }
+			protected set { }
+		}
+
+		public override void Load() { }
+		public override void Unload() { }
+
+		public override Sprite TryGetItemSprite(string name) {
+			foreach (var pack in _packs) { var sprite = pack.TryGetItemSprite(name); if (sprite != null) return sprite; }
+			return null;
+		}
+
+		public override Sprite TryGetCombatSprite(string category, string name) {
+			foreach (var pack in _packs) { var sprite = pack.TryGetCombatSprite(category, name); if (sprite != null) return sprite; }
+			return null;
+		}
+
+		public override Sprite TryGetMiscSprite(string name) {
+			foreach (var pack in _packs) { var sprite = pack.TryGetMiscSprite(name); if (sprite != null) return sprite; }
+			return null;
+		}
+
+		public override Sprite TryGetBackground(string name) {
+			foreach (var pack in _packs) {
+				if (!pack.HasBackgrounds) continue;
+				var sprite = pack.TryGetBackground(name);
+				if (sprite != null) return sprite;
+			}
+			return null;
 		}
 	}
 }

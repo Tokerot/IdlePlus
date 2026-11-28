@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using Client;
@@ -6,7 +6,6 @@ using HarmonyLib;
 using IdlePlus.API.Event;
 using IdlePlus.API.Event.Contexts;
 using IdlePlus.API.Popup;
-using IdlePlus.API.Popup.Popups;
 using IdlePlus.Attributes;
 using IdlePlus.IdleClansAPI;
 using IdlePlus.Patches;
@@ -54,15 +53,11 @@ namespace IdlePlus {
 			// Load harmony patches.
 			var harmony = new Harmony(ModGuid);
 			harmony.PatchAll();
-			PerformanceTestPatch.Patch(harmony);
 			
 			// Events
 			Events.Scene.OnLobby.Register(OnSceneLobby);
 			Events.Player.OnLogin.Register(OnLogin);
 			
-			// Popup testing
-			TestPopupTwo.PopupKey = CustomPopupManager.Register("IdlePlus:TestPopupTwo", TestPopupTwo.Create);
-			PlayerProfilePopup.PopupKey = CustomPopupManager.Register("IdlePlus:PlayerProfilePopup", PlayerProfilePopup.Create);
 			
 			// Create the market prices update task.
 			IdleTasks.Repeat(0, 60, task => {
@@ -70,6 +65,13 @@ namespace IdlePlus {
 				OldIdleAPI.UpdateMarketPrices();
 			});
 			
+			Dev.SelfTest.RunIfRequested();
+
+			// Dev: periodic hierarchy dump, only when plugins/IdlePlus/dev/dump.flag exists.
+			if (System.IO.File.Exists(System.IO.Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus", "dev", "dump.flag"))) {
+				IdleTasks.Repeat(20, 120, task => Dev.HierarchyDumper.Dump("auto"));
+			}
+
 			IdleLog.Info($"Idle Plus v{ModVersion} loaded!");
 		}
 		
@@ -79,6 +81,7 @@ namespace IdlePlus {
 			// Do initialization for objects that are recreated on login.
 			InitializeAttributeHandler.Initialize();
 				
+			IdleLog.Info($"Login: scene={UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}");
 			// Update market prices.
 			OldIdleAPI.UpdateMarketPrices();
 			

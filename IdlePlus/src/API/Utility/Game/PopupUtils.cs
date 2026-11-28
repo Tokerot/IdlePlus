@@ -7,7 +7,7 @@ namespace IdlePlus.API.Utility.Game {
 
 		public static void ShowLoadingPopup(bool showBackground = true) {
 			var popup = PopupManager.Instance.SetupHardPopup<LoadingPopup>();
-			var text = LocalizationManager.GetLocalizedValue("loading");
+			var text = LocalizationManager.GetLocalizedValue("loading", Language.None);
 			popup.Initialize(text, showBackground);
 		}
 		

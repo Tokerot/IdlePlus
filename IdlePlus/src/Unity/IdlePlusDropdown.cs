@@ -12,6 +12,9 @@ namespace IdlePlus.Unity {
 	// TODO: I hate this dropdown so much... refactor at a later date.
 	[RegisterIl2Cpp]
 	public class IdlePlusDropdown : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public IdlePlusDropdown(System.IntPtr pointer) : base(pointer) { }
+
 
 		private static readonly Color SelectedColor = new Color(0f, 0f, 0f, 0.3f);
 		private static readonly Color UnselectedColor = new Color(0f, 0f, 0f, 0.15f);
@@ -71,16 +74,20 @@ namespace IdlePlus.Unity {
 			UpdateEntries(SelectedIndex);
 		}
 
-		private void OnSelectedChanged(int index) {
-			SelectedIndex = index;
+		private void OnSelectedChanged(int ignored) {
+			// The event's number arrives corrupted, ask the dropdown instead.
+			var index = _dropdown.selectedItemIndex;
+			if (index < 0 || index >= Items.Length) return;
+			_selectedIndex = index;
 			UpdateEntries(index);
 		}
 
 		public void UpdateEntries(int index) {
+			if (_dropdown == null || _dropdown.itemList == null) return;
 			var items = _dropdown.itemList;
 			_dropdown.selectedItemIndex = SelectedIndex;
 			
-			for (var i = 0; i < Items.Length; i++) {
+			for (var i = 0; i < Items.Length && i < items.transform.childCount; i++) {
 				var entry = items.transform.GetChild(i);
 				
 				var button = entry.GetComponent<Button>();

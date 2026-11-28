@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props"
             Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')"/>
@@ -15,6 +15,7 @@
         <FileAlignment>512</FileAlignment>
         <!-- Annoying warnings for using Jetbrains Annotations, as it's also included in Unity. -->
         <NoWarn>0436</NoWarn>
+        <LangVersion>latest</LangVersion>
     </PropertyGroup>
     <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
         <PlatformTarget>AnyCPU</PlatformTarget>
@@ -142,21 +143,12 @@
         </Reference>
     </ItemGroup>
     <ItemGroup>
-        <!-- Libraries -->
-        <Compile Include="Libraries\Brigadier.NET\**\*.cs">
-            <Link>Brigadier.NET\%(RecursiveDir)%(Filename)%(Extension)</Link>
-        </Compile>
         
         <!-- Source -->
         <Compile Include="src\**\*.cs" />
         
         <!-- Properties -->
         <Compile Include="Properties\AssemblyInfo.cs" />
-    </ItemGroup>
-    <ItemGroup>
-      <Content Include="Libraries\Brigadier.NET\.editorconfig">
-        <Link>Brigadier.NET\.editorconfig</Link>
-      </Content>
     </ItemGroup>
     <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
 

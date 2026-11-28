@@ -28,7 +28,6 @@ namespace IdlePlus {
 			obj.hideFlags = HideFlags.HideAndDontSave;
 			Instance = obj.AddComponent<IdlePlusBehaviour>();
 			
-			SceneManager.sceneLoaded += (UnityAction<Scene, LoadSceneMode>) Instance.OnSceneLoaded;
 		}
 
 		private static readonly HashSet<int> StartingObjects = new HashSet<int>();
@@ -37,6 +36,9 @@ namespace IdlePlus {
 			// Tick tasks.
 			IdleTasks.Tick();
 			MouseEventManager.Tick();
+			Calculator.MainThread.Drain();
+			if (Calculator.CraftCalculatorPopup.IsOpen && Input.GetKeyDown(KeyCode.Escape)) Calculator.CraftCalculatorPopup.Hide();
+			PollScene();
 			
 			// I hate Unity, I really do, the pain of some things, in my other engines I have
 			// implemented these easy methods, just change the window title, maybe the icon, or
@@ -53,6 +55,9 @@ namespace IdlePlus {
 				}
 			}
 			
+			// Dev: dump the UI hierarchy to a file.
+			if (Input.GetKeyDown(KeyCode.F9)) Dev.HierarchyDumper.Dump("manual");
+
 			// Used for testing.
 			/*if (Input.GetKeyDown(KeyCode.F11)) {
 				var chatbox = PopupManager.Instance.SetupHardPopup<ChatboxPopup>();
@@ -74,19 +79,31 @@ namespace IdlePlus {
 #pragma warning restore CS0162 // Unreachable code detected
 		}
 
-		public void OnSceneLoaded(Scene scene, LoadSceneMode mode) {
+		private static string _lastScene;
+
+		// The sceneLoaded callback hands us a broken Scene struct on the game's
+		// current Unity version, so watch the active scene's name instead.
+		private void PollScene() {
+			var name = SceneManager.GetActiveScene().name;
+			if (string.IsNullOrEmpty(name) || name == _lastScene) return;
+			_lastScene = name;
+			OnSceneLoaded(name);
+		}
+
+		private void OnSceneLoaded(string sceneName) {
+			IdleLog.Info($"Scene loaded: {sceneName}");
 			GameObjects.InitializeCache();
-			InitializeAttributeHandler.Initialize(scene.name);
-			InitializeOnceAttributeHandler.InitializeOnce(scene.name);
+			InitializeAttributeHandler.Initialize(sceneName);
+			InitializeOnceAttributeHandler.InitializeOnce(sceneName);
 
 			// Safeguard in case we don't find the window handle, then
 			// we don't want to keep checking every frame.
-			if (scene.name == Scenes.Game && !_stopSearchingForWindow) {
+			if (sceneName == Scenes.Game && !_stopSearchingForWindow) {
 				_stopSearchingForWindow = true;
 			}
 
 			// Call the scene loaded event.
-			switch (scene.name) {
+			switch (sceneName) {
 				case Scenes.MainMenu: Events.Scene.OnLobby.Call(); break;
 				case Scenes.Game: 
 					Events.Scene.OnGame.Call();

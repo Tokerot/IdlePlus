@@ -11,6 +11,9 @@ namespace IdlePlus.Settings.Unity {
 	
 	[RegisterIl2Cpp(typeof(ISettingsPopupTab))]
 	public class SettingsPopupIdlePlusTab : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public SettingsPopupIdlePlusTab(System.IntPtr pointer) : base(pointer) { }
+
 
 		public static SettingsPopupIdlePlusTab Instance { get; private set; }
 		private static readonly Color BackgroundColor = new Color(0, 0, 0, 0.25f);
@@ -33,9 +36,24 @@ namespace IdlePlus.Settings.Unity {
 				_scroll.name = "ScrollView";
 			
 				// Set up the size and position of the scroll.
+				// Our panel takes the same area as the game's own chat panel, and the
+				// list fills it, leaving room at the top for the build text and close button.
+				var ownRect = GetComponent<RectTransform>();
+				var chatRect = transform.parent.Find("ChatSection").GetComponent<RectTransform>();
+				ownRect.anchorMin = chatRect.anchorMin;
+				ownRect.anchorMax = chatRect.anchorMax;
+				ownRect.pivot = chatRect.pivot;
+				ownRect.offsetMin = chatRect.offsetMin;
+				ownRect.offsetMax = chatRect.offsetMax;
+				ownRect.localScale = chatRect.localScale;
+				IdleLog.Info($"Settings tab area: anchors {chatRect.anchorMin} - {chatRect.anchorMax}, size {chatRect.rect.size}");
+
 				var scrollRect = _scroll.GetComponent<RectTransform>();
-				scrollRect.localPosition = Vec3.Zero;
-				scrollRect.sizeDelta = Vec2.Vec(850, 360);
+				scrollRect.anchorMin = Vec2.Vec(0, 0);
+				scrollRect.anchorMax = Vec2.Vec(1, 1);
+				scrollRect.pivot = Vec2.Vec(0.5f, 0.5f);
+				scrollRect.offsetMin = Vec2.Vec(20, 20);
+				scrollRect.offsetMax = Vec2.Vec(-20, -75);
 			
 				// Add a background to the scroll.
 				_scroll.DestroyComponent<Image>(true);
@@ -65,6 +83,18 @@ namespace IdlePlus.Settings.Unity {
 				}
 			} catch (Exception e) {
 				IdleLog.Error("Failed to initialize Idle Plus settings tab.", e);
+			}
+
+			try {
+				// Use the game's own font for our windows if no task card has supplied it yet.
+				if (global::IdlePlus.Calculator.CraftCalculatorPopup.Font == null) {
+					var anyText = transform.parent.parent.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+					if (anyText != null) global::IdlePlus.Calculator.CraftCalculatorPopup.Font = anyText.font;
+				}
+				global::IdlePlus.Theme.ThemePicker.AddOpenButton(transform);
+				global::IdlePlus.TexturePack.TexturePackWindow.AddOpenButton(transform);
+			} catch (Exception e) {
+				IdleLog.Error("Failed to add the colour wheel button.", e);
 			}
 		}
 

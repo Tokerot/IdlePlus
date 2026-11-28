@@ -8,6 +8,9 @@ namespace IdlePlus.Unity {
 	
 	[RegisterIl2Cpp]
 	public class DebugAwake : MonoBehaviour {
+		// Needed so Unity can hand us instances it creates itself, such as clones.
+		public DebugAwake(System.IntPtr pointer) : base(pointer) { }
+
 
 		public static int StartFrame = 0;
 		public static Stopwatch Watch;

@@ -1,6 +1,5 @@
 using System;
 using IdlePlus.API.Event.Contexts;
-using IdlePlus.API.Event.Contexts.IdlePlus;
 using IdlePlus.Utilities;
 
 namespace IdlePlus.API.Event {
@@ -64,11 +63,6 @@ namespace IdlePlus.API.Event {
 			/// Called after a texture pack has been loaded.
 			/// </summary>
 			public static readonly SimpleEventAction OnTexturepackLoaded = new SimpleEventAction("OnTexturepackLoaded");
-			/// <summary>
-			/// Called when commands should be registered.
-			/// For documentation on how to use the event, see <see cref="CommandRegisterContext"/>.
-			/// </summary>
-			public static readonly EventAction<CommandRegisterContext> OnRegisterCommand = new EventAction<CommandRegisterContext>("OnRegisterCommand");
 		}
 	}
 	
