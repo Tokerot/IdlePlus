@@ -22,6 +22,13 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
     orders would pay for them.
   - A button next to each item to buy opens the market's buy offer form filled in.
     Posting the offer is left to you.
+- **Market opportunities**: a button at the top of the player market that lists items
+  currently for sale below what the game's shop pays for them (your own shop price,
+  upgrades included), with the profit and a button that opens a filled-in buy offer.
+- **Inventory columns**: choose how many columns the inventory has (4 to 16) with `-`
+  and `+` on the inventory management screen. Slots and labels rescale to fit.
+- **Collapsible sidebar**: a small arrow next to "Account" shrinks the left sidebar to
+  a strip of icons and gives the page the freed width.
 - **Task queue time**: a total time estimate at the top of the task queue, including
   tasks set to run until out of materials.
 - **Total wealth**: hover the gold display in the inventory. Wealth is saved per account,
@@ -34,7 +41,8 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   `default.jpg`). See `ScreenWallpapersPack` for a sample.
 - **Task card transparency**: fade the task card background while keeping its text,
   picture and progress bar.
-- **Colour themes**: recolour the interface with presets or a colour wheel.
+- **Colour themes**: recolour the interface with presets or a colour wheel,
+  including the picture buttons beside the inventory.
 - **Market value** on items and **enhanced inventory stats**, from the original mod.
 
 Removed from the original: chat commands and chat item display, profile viewer, edit

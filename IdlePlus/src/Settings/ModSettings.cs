@@ -18,13 +18,19 @@ namespace IdlePlus.Settings {
 		#region Features
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
-			Features.CraftCalculator, Features.QueueTimeEstimate, Features.TotalWealth,
+			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
 			Features.TotalWealthVendorValue);
 
 		public static class Features {
 			public static readonly ToggleSetting CraftCalculator = ToggleSetting.Create(
 				"feature_craftCalculator",
 				"Craft calculator button ($) on crafting task cards.",
+				true
+			);
+
+			public static readonly ToggleSetting MarketOpportunities = ToggleSetting.Create(
+				"feature_marketOpportunities",
+				"Market opportunities button on the player market.",
 				true
 			);
 

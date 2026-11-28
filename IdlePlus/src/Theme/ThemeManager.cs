@@ -73,6 +73,10 @@ namespace IdlePlus.Theme {
 		private static bool _started;
 		private static bool _loggedError;
 
+		public static bool Active => _active;
+		public static float HueShift => _hueShift;
+		public static float Saturation => _saturation;
+
 		public static float CustomHue { get; private set; } = 275f / 360f;
 		public static float CustomSaturation { get; private set; } = 1f;
 
