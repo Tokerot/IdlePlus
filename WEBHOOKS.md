@@ -88,7 +88,6 @@ holds an `action` plus the listed fields.
 | Clan boss parties | `clan-boss-party-called` | `/clan` | `username`, `boss_type` |
 | | `clan-boss-fight-started` | `/clan` | `boss_type`, `players` (comma separated) |
 | | `clan-boss-fight-joined` (someone joined a fight already under way) | `/clan` | `username`, `boss_type` |
-| | `clan-boss-player-defeated` | `/clan` | `username`, `boss_type` |
 | Clan chat | `clan-chat-message` | `/chat/clan` | `username`, `message` |
 
 Clan chat only ever covers your clan's own channel, never the public channels. It posts
@@ -102,7 +101,8 @@ what other people wrote, so make sure your clan is fine with that.
 | | `raid-ended` | `/raid/end` | `raid`, `wave`, `time_taken_ms`, `participant_count`; extra `party` and `loot` (with `kind`: `reward`, `extra`, `collection-box`) |
 | | `afk-raid-ended` | `/raid/end` | `username`, `completed_runs`, `duration_ms`, `items` |
 | Rare drops | `rare-drop` | `/combat` | `username`, `monster`, `item_id`, `item_name`, `amount` |
-| Deaths, kill goals, raids | `combat-ended` | `/combat` | `username`, `reason` (`Death`, `KillGoalReached`), `continuing` |
+| Deaths, kill goals, raids | `player-died` (you, or anyone in a clan boss fight you are in; also sent when only "Clan boss parties" is on) | `/combat` | `username`, `where` (`combat`, `clan-boss`), `boss_type` |
+| | `kill-goal-reached` | `/combat` | `username`, `continuing` |
 | | `raid-started` | `/combat` | `username`, `raid` |
 
 Solo boss drops are only sent if "Also loot from bosses you fight alone" is on.

@@ -30,6 +30,9 @@ namespace IdlePlus.Webhooks {
 				nameof(BossFightJoinedDone), nameof(BossFightJoining));
 			Add(harmony, typeof(ClanBossFightManager), "OnPlayerJoinedClanBossFightMidRun", nameof(BossFightOtherJoined));
 			Add(harmony, typeof(ClanBossFightManager), "OnPlayerLeftParty", nameof(BossFightLeft));
+			// Not ClanBossFightManager.OnPlayerDied: hooking that made the game close at startup.
+			Add(harmony, typeof(ClanBossFightPlayerEntry), "SetDeadState", nameof(BossFightPlayerDeadState));
+			// Not PlayerHealth.HandleDeath: hooking that made the game close at startup.
 			Add(harmony, typeof(global::Guilds.GuildPage), "OnClanMemberClaimedItems", nameof(MemberItemsClaimed));
 
 			// Chat.
@@ -138,10 +141,63 @@ namespace IdlePlus.Webhooks {
 
 		public static void BossFightLeft(LeaveClanBossFightMessage __0) {
 			if (__0 == null || __0.LeaveReason != ClanBossLeaveReason.DefeatedByBoss) return;
-			var boss = __0.BossType.ToString();
-			Report(WebhookKind.ClanParties, "/clan", "clan-boss-player-defeated",
-				$"{__0.Username} was defeated by the clan boss {BossDrops.Spaced(boss)}.",
-				"username", __0.Username, "boss_type", boss);
+			PlayerDied(__0.Username);
+		}
+
+		// ClanBossFightPlayerEntry.SetDeadState(state): a party member's panel in
+		// the clan boss fight was marked dead (or alive again).
+		public static void BossFightPlayerDeadState(ClanBossFightPlayerEntry __instance, bool __0) {
+			try {
+				if (!__0 || __instance == null) return;
+				PlayerDied(__instance.Username);
+			} catch (Exception e) {
+				IdleLog.Error("Webhooks: clan boss death report failed.", e);
+			}
+		}
+
+		private static ClanBossFightManager _bossFight;
+		private static readonly Dictionary<string, float> RecentDeaths = new Dictionary<string, float>();
+
+		private static string BossType() {
+			try {
+				if (_bossFight == null)
+					foreach (var manager in Resources.FindObjectsOfTypeAll<ClanBossFightManager>()) {
+						if (manager == null || !manager.gameObject.scene.IsValid()) continue;
+						_bossFight = manager;
+						break;
+					}
+				if (_bossFight == null || !_bossFight.IsActive) return null;
+				var info = _bossFight.ActiveBossInfo;
+				return info != null ? info.BossType.ToString() : null;
+			} catch { return null; }
+		}
+
+		/// <summary>
+		/// The game tells us about a death in several ways (our own health, the
+		/// end of combat, the clan boss fight). Whichever arrives first reports
+		/// it; they all describe it the same way, so other game windows that
+		/// see the same death recognise it too.
+		/// </summary>
+		private static void PlayerDied(string player) {
+			try {
+				if (string.IsNullOrEmpty(player) || player == "Unknown") return;
+				var now = Time.unscaledTime;
+				var key = player.ToLowerInvariant();
+				if (RecentDeaths.TryGetValue(key, out var last) && now - last < 8f) return;
+				if (RecentDeaths.Count > 100) RecentDeaths.Clear();
+				RecentDeaths[key] = now;
+
+				var boss = BossType();
+				// Clan boss deaths also count as clan boss party news.
+				var kind = WebhookSender.Enabled(WebhookKind.Combat) || boss == null ? WebhookKind.Combat : WebhookKind.ClanParties;
+				if (boss != null)
+					Report(kind, "/combat", "player-died", $"{player} was defeated by the clan boss **{BossDrops.Spaced(boss)}**.",
+						"username", player, "where", "clan-boss", "boss_type", boss);
+				else
+					Report(kind, "/combat", "player-died", $"{player} died in combat.", "username", player, "where", "combat");
+			} catch (Exception e) {
+				IdleLog.Error("Webhooks: death report failed.", e);
+			}
 		}
 
 		public static void MemberItemsClaimed(ClaimClanMemberItemsMessage __0) {
@@ -200,14 +256,12 @@ namespace IdlePlus.Webhooks {
 
 		public static void CombatEnded(EndCombatMessage __0) {
 			try {
-				if (__0 == null || !WebhookSender.Enabled(WebhookKind.Combat)) return;
+				if (__0 == null) return;
 				var who = string.IsNullOrEmpty(__0.Username) ? Me() : __0.Username;
-				string text;
-				if (__0.Reason == CombatEndReason.Death) text = $"{who} died in combat.";
-				else if (__0.Reason == CombatEndReason.KillGoalReached) text = $"{who} reached the kill goal, combat ended.";
-				else return;
-				Report(WebhookKind.Combat, "/combat", "combat-ended", text,
-					"username", who, "reason", __0.Reason.ToString(), "continuing", __0.IsContinuing ? "true" : "false");
+				if (__0.Reason == CombatEndReason.Death) { PlayerDied(who); return; }
+				if (__0.Reason != CombatEndReason.KillGoalReached) return;
+				Report(WebhookKind.Combat, "/combat", "kill-goal-reached", $"{who} reached the kill goal, combat ended.",
+					"username", who, "continuing", __0.IsContinuing ? "true" : "false");
 			} catch (Exception e) {
 				IdleLog.Error("Webhooks: combat report failed.", e);
 			}
