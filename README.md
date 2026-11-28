@@ -33,6 +33,9 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   milestones and your own progress to a Discord channel or your own server. Boss drops
   can also be saved to a spreadsheet file. All off until you set it up. See
   [WEBHOOKS.md](WEBHOOKS.md).
+- **Update check**: when the game starts the mod looks for a newer version on this
+  page. If there is one it offers to download and install it for you; otherwise it says
+  nothing. Can be turned off in the settings.
 - **Task queue time**: a total time estimate at the top of the task queue, including
   tasks set to run until out of materials.
 - **Total wealth**: hover the gold display in the inventory. Wealth is saved per account,

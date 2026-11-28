@@ -19,7 +19,7 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue);
+			Features.TotalWealthVendorValue, Features.CheckForUpdates);
 
 		public static class Features {
 			public static readonly ToggleSetting CraftCalculator = ToggleSetting.Create(
@@ -43,6 +43,12 @@ namespace IdlePlus.Settings {
 			public static readonly ToggleSetting TotalWealth = ToggleSetting.Create(
 				"feature_totalWealth",
 				"Total wealth shown when hovering the gold in the inventory.",
+				true
+			);
+
+			public static readonly ToggleSetting CheckForUpdates = ToggleSetting.Create(
+				"feature_checkForUpdates",
+				"Check for a new version of Idle Plus when the game starts.",
 				true
 			);
 
