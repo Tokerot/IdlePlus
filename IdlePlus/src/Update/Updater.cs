@@ -1,5 +1,7 @@
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using IdlePlus.Calculator;
 using IdlePlus.Settings;
@@ -15,9 +17,18 @@ namespace IdlePlus.Update {
 	/// When the game starts, looks on GitHub for a newer version of the mod.
 	/// If there is none nothing is shown. If there is one, a window offers to
 	/// download and install it; nothing is downloaded unless the player says
-	/// so. The new version is used the next time the game starts.
+	/// so. The new version is used the next time the game starts, and the
+	/// window offers to restart the game. After the restart a window confirms
+	/// the update and shows what changed.
+	///
+	/// While a newer version exists and isn't in use, the settings show it: a
+	/// "!" on the Idle Plus tab and both versions next to the mod's version.
 	/// </summary>
 	public static class Updater {
+
+		private const string SettingsPopupPath = "PopupManager/Canvas/HardPopups/SettingsPopup2";
+		private const string MarkName = "IdlePlusUpdateMark";
+		private const string Orange = "#FDCB6E";
 
 		private static readonly Color PanelColor = new Color(0.10f, 0.12f, 0.16f, 0.98f);
 		private static readonly Color Green = new Color(0.13f, 0.50f, 0.40f, 1f);
@@ -25,44 +36,56 @@ namespace IdlePlus.Update {
 
 		private static bool _checked;
 		private static bool _busy;
-		private static UpdateInfo _info;
+		private static UpdateInfo _available;   // a newer version exists
+		private static string _installed = "";  // a newer version is installed, waiting for a restart
+
 		private static GameObject _root;
-		private static TextMeshProUGUI _status;
-		private static GameObject _updateButton, _laterButton, _skipButton;
-		private static TextMeshProUGUI _laterLabel;
+		private static TextMeshProUGUI _status, _closeLabel;
+		private static GameObject _updateButton, _skipButton, _restartButton;
+
+		private static float _nextIndicatorTick;
+		private static TextMeshProUGUI _versionText;
+		private static GameObject _tabMark;
+		private static string _shownVersionText;
 
 		private static string Folder => Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus");
 		private static string DllPath => Path.Combine(Folder, "IdlePlus.dll");
 		private static string SkipFile => Path.Combine(Folder, "update-skip.txt");
 		private static string InstalledFile => Path.Combine(Folder, "update-installed.txt");
+		private static string NotesFile => Path.Combine(Folder, "update-notes.txt");
+
+		private static string Current => IdlePlus.ModVersion;
 
 		/// <summary>Called when the main menu is shown. Only the first call does anything.</summary>
 		public static void CheckOnce() {
 			if (_checked) return;
 			_checked = true;
 			try {
-				var current = IdlePlus.ModVersion;
-
-				// Tidy up after an earlier update.
 				UpdateCore.CleanUp(DllPath);
+
 				var installed = (SharedFiles.ReadAllText(InstalledFile) ?? "").Trim();
-				if (installed.Length > 0 && !UpdateCore.IsNewer(installed, current)) {
+				if (installed.Length > 0 && !UpdateCore.IsNewer(installed, Current)) {
+					// We are running what an earlier update installed.
+					ShowUpdated();
 					try { File.Delete(InstalledFile); } catch { /* another window may be doing the same */ }
+					try { File.Delete(NotesFile); } catch { /* same */ }
 					installed = "";
 				}
+				_installed = installed;
 
 				if (!ModSettings.Features.CheckForUpdates.Value) return;
 				var skipped = (SharedFiles.ReadAllText(SkipFile) ?? "").Trim();
 
 				Task.Run(async () => {
 					try {
-						var info = await UpdateCore.FindNewer(current).ConfigureAwait(false);
+						var info = await UpdateCore.FindNewer(Current).ConfigureAwait(false);
 						if (info == null) return; // Up to date: stay silent.
-						if (info.Version == skipped) {
-							IdleLog.Info($"Idle Plus {info.Version} is available, skipped as asked.");
-							return;
-						}
-						MainThread.Post(() => Show(info, installed));
+						MainThread.Post(() => {
+							_available = info;
+							IdleLog.Info($"Idle Plus {info.Version} is available (this is {Current}).");
+							// A skipped version still shows in the settings, it just doesn't pop up.
+							if (info.Version != skipped) ShowAvailable();
+						});
 					} catch (Exception e) {
 						// No internet, GitHub down...: not worth bothering the player.
 						IdleLog.Info("Couldn't check for an Idle Plus update: " + (e.InnerException?.Message ?? e.Message));
@@ -73,17 +96,42 @@ namespace IdlePlus.Update {
 			}
 		}
 
-		private static void Show(UpdateInfo info, string installedByOtherWindow) {
+		#region The three windows
+
+		// "A new version is available."
+		private static void ShowAvailable() {
 			try {
-				_info = info;
-				Build();
-				// Another game window may already have installed it.
-				if (installedByOtherWindow.Length > 0 && !UpdateCore.IsNewer(info.Version, installedByOtherWindow))
-					Finished($"Idle Plus {info.Version} is already installed. Restart the game to use it.");
+				if (_available == null) return;
+				RefreshInstalled();
+				Build("Idle Plus update available",
+					$"Version {_available.Version} is available. You have {Current}.",
+					_available.Notes,
+					"Update now downloads it from the mod's GitHub page and installs it.\nIt is used the next time the game starts.");
+				if (IsInstalled(_available.Version)) Finished($"Idle Plus {_available.Version} is already installed. Restart the game to use it.");
 				_root.SetActive(true);
-				IdleLog.Info($"Idle Plus {info.Version} is available (this is {IdlePlus.ModVersion}).");
 			} catch (Exception e) {
 				IdleLog.Error("Couldn't show the update window.", e);
+			}
+		}
+
+		// "The update worked", after the restart.
+		private static void ShowUpdated() {
+			try {
+				var text = SharedFiles.ReadAllText(NotesFile);
+				if (string.IsNullOrEmpty(text)) return;
+				var newline = text.IndexOf('\n');
+				var version = (newline < 0 ? text : text.Substring(0, newline)).Trim();
+				if (version != Current) return;
+				var notes = newline < 0 ? "" : text.Substring(newline + 1).Trim();
+
+				Build("Idle Plus was updated", $"You are now using version {Current}.", notes, "");
+				_updateButton.SetActive(false);
+				_skipButton.SetActive(false);
+				_closeLabel.text = "Close";
+				_root.SetActive(true);
+				IdleLog.Info($"Idle Plus was updated to {Current}.");
+			} catch (Exception e) {
+				IdleLog.Error("Couldn't show the update notes.", e);
 			}
 		}
 
@@ -91,20 +139,31 @@ namespace IdlePlus.Update {
 			if (_root != null) _root.SetActive(false);
 		}
 
+		// The installed-by-another-window note may have changed since we looked.
+		private static void RefreshInstalled() {
+			var installed = (SharedFiles.ReadAllText(InstalledFile) ?? "").Trim();
+			if (installed.Length > 0 && UpdateCore.IsNewer(installed, Current)) _installed = installed;
+		}
+
+		private static bool IsInstalled(string version) =>
+			_installed.Length > 0 && !UpdateCore.IsNewer(version, _installed);
+
+		#endregion
+
 		#region Buttons
 
 		private static void OnUpdate() {
-			if (_busy || _info == null) return;
+			if (_busy || _available == null) return;
+			var info = _available;
 
 			// Another game window may have installed it since this one asked.
-			var installed = (SharedFiles.ReadAllText(InstalledFile) ?? "").Trim();
-			if (installed.Length > 0 && !UpdateCore.IsNewer(_info.Version, installed)) {
-				Finished($"Idle Plus {_info.Version} is already installed. Restart the game to use it.");
+			RefreshInstalled();
+			if (IsInstalled(info.Version)) {
+				Finished($"Idle Plus {info.Version} is already installed. Restart the game to use it.");
 				return;
 			}
 
 			_busy = true;
-			var info = _info;
 			_status.text = "Downloading...";
 			_updateButton.SetActive(false);
 			_skipButton.SetActive(false);
@@ -113,10 +172,17 @@ namespace IdlePlus.Update {
 				try {
 					var dll = await UpdateCore.Download(info).ConfigureAwait(false);
 					UpdateCore.Install(dll, DllPath);
-					try { SharedFiles.WriteAllText(InstalledFile, info.Version); } catch { /* only a note for other windows */ }
+					try {
+						// For other game windows, and for the "what changed" window after the restart.
+						SharedFiles.WriteAllText(InstalledFile, info.Version);
+						SharedFiles.WriteAllText(NotesFile, info.Version + "\n" + (info.Notes ?? ""));
+					} catch { /* only notes */ }
 					IdleLog.Info($"Idle Plus {info.Version} installed, it will be used the next time the game starts.");
-					MainThread.Post(() => Finished(
-						$"Idle Plus {info.Version} is installed. Restart the game to use it.\nIf you have other game windows open, restart those too."));
+					MainThread.Post(() => {
+						_installed = info.Version;
+						Finished($"Idle Plus {info.Version} is installed. Restart the game to use it.\n" +
+						         "If you have other game windows open, restart those too.");
+					});
 				} catch (Exception e) {
 					var reason = e.InnerException?.Message ?? e.Message;
 					IdleLog.Error("Couldn't install the Idle Plus update.", e);
@@ -131,25 +197,128 @@ namespace IdlePlus.Update {
 		}
 
 		private static void OnSkip() {
-			if (_busy || _info == null) return;
-			try { SharedFiles.WriteAllText(SkipFile, _info.Version); }
+			if (_busy || _available == null) return;
+			try { SharedFiles.WriteAllText(SkipFile, _available.Version); }
 			catch (Exception e) { IdleLog.Warn("Couldn't remember the skipped version: " + e.Message); }
 			Hide();
 		}
 
+		// Installed: all that is left is restarting.
 		private static void Finished(string message) {
 			_busy = false;
 			_status.text = message;
 			_updateButton.SetActive(false);
 			_skipButton.SetActive(false);
-			_laterLabel.text = "Close";
+			_restartButton.SetActive(true);
+			_closeLabel.text = "Later";
+		}
+
+		/// <summary>
+		/// Close this game window and start the game again, the same way this
+		/// window was started. Only this window: other windows are left alone.
+		/// </summary>
+		private static void OnRestart() {
+			try {
+				var exe = Process.GetCurrentProcess().MainModule.FileName;
+				var args = new StringBuilder();
+				var all = Environment.GetCommandLineArgs();
+				for (var i = 1; i < all.Length; i++) {
+					// Only pass on plain arguments, nothing that could break out of the quotes below.
+					if (all[i].IndexOfAny(new[] { '"', '&', '|', '<', '>', '^', '%' }) >= 0) continue;
+					args.Append(" \"").Append(all[i]).Append('"');
+				}
+				if (exe.IndexOfAny(new[] { '"', '&', '|', '<', '>', '^', '%' }) >= 0)
+					throw new InvalidOperationException("The game is installed in a folder this can't restart from.");
+
+				// Wait a few seconds so this window is gone before the new one starts.
+				var start = new ProcessStartInfo("cmd.exe",
+					"/c ping -n 4 127.0.0.1 >nul & start \"\" \"" + exe + "\"" + args) {
+					UseShellExecute = false,
+					CreateNoWindow = true,
+					WorkingDirectory = Path.GetDirectoryName(exe) ?? ""
+				};
+				Process.Start(start);
+				IdleLog.Info("Restarting the game to use the updated Idle Plus.");
+				Application.Quit();
+			} catch (Exception e) {
+				IdleLog.Error("Couldn't restart the game.", e);
+				if (_status != null) _status.text = "The game couldn't be restarted automatically. Please close and start it yourself.";
+			}
+		}
+
+		#endregion
+
+		#region Shown in the settings
+
+		/// <summary>Called every frame, does its work a few times a second.</summary>
+		public static void Tick() {
+			if (_available == null && _installed.Length == 0) return;
+			if (Time.unscaledTime < _nextIndicatorTick) return;
+			_nextIndicatorTick = Time.unscaledTime + 0.3f;
+			try { UpdateIndicators(); }
+			catch { /* the settings window isn't there in this scene, try again later */ }
+		}
+
+		private static void UpdateIndicators() {
+			if (_versionText == null || _tabMark == null) {
+				var popup = GameObject.Find(SettingsPopupPath);
+				if (popup == null) return; // closed, or not in this scene
+				var root = popup.transform;
+
+				if (_versionText == null) {
+					var text = root.Find("IdlePlusText");
+					_versionText = text != null ? text.GetComponent<TextMeshProUGUI>() : null;
+					if (_versionText != null) {
+						_shownVersionText = null;
+						_versionText.richText = true;
+						_versionText.raycastTarget = true;
+						// Clicking the version opens the update window again.
+						var button = _versionText.gameObject.GetComponent<Button>();
+						if (button == null) button = _versionText.gameObject.AddComponent<Button>();
+						button.onClick = new Button.ButtonClickedEvent();
+						button.onClick.AddListener((UnityAction)(() => {
+							try { if (_available != null) ShowAvailable(); }
+							catch (Exception e) { IdleLog.Error("Couldn't open the update window.", e); }
+						}));
+					}
+				}
+
+				if (_tabMark == null) {
+					var tab = root.Find("NavigationButtons/IdlePlusTab");
+					if (tab != null) {
+						var existing = tab.Find(MarkName);
+						if (existing != null) UnityEngine.Object.Destroy(existing.gameObject);
+						var mark = CraftCalculatorPopup.Text(MarkName, tab, "<color=" + Orange + ">!</color>", 30, TextAlignmentOptions.Center);
+						mark.fontStyle = FontStyles.Bold;
+						mark.richText = true;
+						var rect = mark.rectTransform;
+						rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0.5f);
+						rect.anchoredPosition = new Vector2(-8f, 0f);
+						rect.sizeDelta = new Vector2(28f, 36f);
+						_tabMark = mark.gameObject;
+					}
+				}
+			}
+
+			if (_versionText != null) {
+				string wanted;
+				var newest = _available != null ? _available.Version : _installed;
+				if (IsInstalled(newest))
+					wanted = $"Idle Plus: v{Current}\n<color={Orange}>v{newest} installed, restart to use it</color>";
+				else
+					wanted = $"Idle Plus: v{Current}\n<color={Orange}>v{newest} available, click to update</color>";
+				if (wanted != _shownVersionText || _versionText.text != wanted) {
+					_shownVersionText = wanted;
+					_versionText.text = wanted;
+				}
+			}
 		}
 
 		#endregion
 
 		#region Window
 
-		private static void Build() {
+		private static void Build(string title, string subtitle, string notes, string status) {
 			if (_root != null) UnityEngine.Object.Destroy(_root);
 
 			// At the main menu the mod hasn't picked up the game's font yet.
@@ -181,34 +350,35 @@ namespace IdlePlus.Update {
 			panel.sizeDelta = new Vector2(820, 600);
 			panel.gameObject.AddComponent<Image>().color = PanelColor;
 
-			var title = CraftCalculatorPopup.Text("Title", panel, "Idle Plus update available", 30, TextAlignmentOptions.Left);
-			Place(title.rectTransform, 28, -20, 764, 44);
-			title.fontStyle = FontStyles.Bold;
+			var titleText = CraftCalculatorPopup.Text("Title", panel, title, 30, TextAlignmentOptions.Left);
+			Place(titleText.rectTransform, 28, -20, 764, 44);
+			titleText.fontStyle = FontStyles.Bold;
 
-			var versions = CraftCalculatorPopup.Text("Versions", panel,
-				$"Version {_info.Version} is available. You have {IdlePlus.ModVersion}.", 21, TextAlignmentOptions.Left);
+			var versions = CraftCalculatorPopup.Text("Versions", panel, subtitle, 21, TextAlignmentOptions.Left);
 			Place(versions.rectTransform, 28, -70, 764, 30);
 
-			var notes = CraftCalculatorPopup.Text("Notes", panel,
-				string.IsNullOrEmpty(_info.Notes) ? "" : "What's new:\n" + _info.Notes, 18, TextAlignmentOptions.TopLeft);
-			Place(notes.rectTransform, 28, -112, 764, 300);
-			notes.enableWordWrapping = true;
-			notes.overflowMode = TextOverflowModes.Ellipsis;
-			notes.enableAutoSizing = true;
-			notes.fontSizeMin = 13;
-			notes.fontSizeMax = 18;
-			notes.richText = false;
+			var notesText = CraftCalculatorPopup.Text("Notes", panel,
+				string.IsNullOrEmpty(notes) ? "" : "What's new:\n" + notes, 18, TextAlignmentOptions.TopLeft);
+			Place(notesText.rectTransform, 28, -112, 764, 300);
+			notesText.enableWordWrapping = true;
+			notesText.overflowMode = TextOverflowModes.Ellipsis;
+			notesText.enableAutoSizing = true;
+			notesText.fontSizeMin = 13;
+			notesText.fontSizeMax = 18;
+			notesText.richText = false;
 
-			_status = CraftCalculatorPopup.Text("Status", panel,
-				"Update now downloads it from the mod's GitHub page and installs it.\nIt is used the next time the game starts.",
-				17, TextAlignmentOptions.TopLeft);
+			_status = CraftCalculatorPopup.Text("Status", panel, status, 17, TextAlignmentOptions.TopLeft);
 			Place(_status.rectTransform, 28, -424, 764, 84);
 			_status.enableWordWrapping = true;
 
+			// Update now and Restart game share the first place: only one shows at a time.
 			_updateButton = MakeButton("Update", panel, "Update now", Green, OnUpdate, out _).gameObject;
 			Place(_updateButton.GetComponent<RectTransform>(), 28, -524, 240, 52);
-			_laterButton = MakeButton("Later", panel, "Later", Grey, Hide, out _laterLabel).gameObject;
-			Place(_laterButton.GetComponent<RectTransform>(), 290, -524, 240, 52);
+			_restartButton = MakeButton("Restart", panel, "Restart game", Green, OnRestart, out _).gameObject;
+			Place(_restartButton.GetComponent<RectTransform>(), 28, -524, 240, 52);
+			_restartButton.SetActive(false);
+			var close = MakeButton("Later", panel, "Later", Grey, Hide, out _closeLabel);
+			Place(close, 290, -524, 240, 52);
 			_skipButton = MakeButton("Skip", panel, "Skip this version", Grey, OnSkip, out _).gameObject;
 			Place(_skipButton.GetComponent<RectTransform>(), 552, -524, 240, 52);
 		}
