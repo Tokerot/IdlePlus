@@ -53,7 +53,7 @@ Removed from the original: chat commands and chat item display, profile viewer, 
 offer.
 
 ## Installation
-1. Download a current BepInEx 6 bleeding edge build for Unity IL2CPP, Windows x64, from [here](https://builds.bepinex.dev/projects/bepinex_be) (this fork was built against be.788).
+1. Download BepInEx 6 for this game: **[direct download (BepInEx 6.0.0-be.788, Unity IL2CPP, Windows x64)](https://builds.bepinex.dev/projects/bepinex_be/788/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.788%2B5b766a3.zip)**. This is the exact build the mod was made with. Other builds are listed [here](https://builds.bepinex.dev/projects/bepinex_be); pick "Unity IL2CPP, Windows x64".
 2. Open the game folder (right-click the game in steam > Manage > Browse local files).
 3. Optionally, make a backup of Idle Clans (create a copy of the `Idle Clans` folder and rename it to `Idle Clans - Vanilla`).
 4. Extract the contents of the BepInEx zip file directly into the game folder (`Idle Clans`).
