@@ -1,4 +1,8 @@
 # Idle Plus (updated fork)
+> **Disclaimer:** this is my (Tokerot's) continuation of
+> [Uraxys's original Idle Plus mod](https://github.com/Uraxys/IdlePlus). I use
+> AI-generated code in this fork.
+
 A fork of [Uraxys/IdlePlus](https://github.com/Uraxys/IdlePlus), a mod for the game
 [Idle Clans](https://www.idleclans.com/), brought up to date with the current game
 (Unity 6, BepInEx 6 IL2CPP). Features the game now has built in were removed and new
@@ -42,8 +46,8 @@ offer, webhooks.
 3. Optionally, make a backup of Idle Clans (create a copy of the `Idle Clans` folder and rename it to `Idle Clans - Vanilla`).
 4. Extract the contents of the BepInEx zip file directly into the game folder (`Idle Clans`).
 5. Start the game by either running `Idle Clans.exe` or via Steam. BepInEx 6 will install automatically; it should only take a few seconds.
-6. Close the game and build the mod (see Contributing below); this fork has no releases yet.
-7. Move the built `IdlePlus.dll` into the `plugins` folder (`Idle Clans/BepInEx/plugins/IdlePlus`). Texture packs go in `plugins/IdlePlus/texturepacks`.
+6. Close the game and download the latest version of the mod from the [releases page](https://github.com/Tokerot/IdlePlus/releases) (`IdlePlus-X.X.X.zip`).
+7. Open the downloaded zip file and move `IdlePlus.dll` into the `plugins` folder (`Idle Clans/BepInEx/plugins/IdlePlus`). Texture packs go in `plugins/IdlePlus/texturepacks`.
 8. Optionally, turn off the BepInEx console by going into the config (`Idle Clans/BepInEx/config/BepInEx.cfg`) and setting `Enabled` under `[Logging.Console]` to `false`.
 9. Done, you can now start the game and enjoy Idle Plus!
 
