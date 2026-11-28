@@ -32,6 +32,13 @@ namespace IdlePlus.TexturePack {
 		private static RectTransform _list;
 		private static readonly List<Row> Rows = new List<Row>();
 
+		// Packs that can be downloaded from the mod's GitHub page.
+		private static List<CatalogPack> _catalog;
+		private static bool _fetching;
+		private static string _catalogNote = "";
+		private static readonly Dictionary<string, string> DownloadNotes = new Dictionary<string, string>();
+		private static readonly HashSet<string> Busy = new HashSet<string>();
+
 		// What each pack's compatibility check found, by pack name.
 		private static readonly Dictionary<string, string> Reports = new Dictionary<string, string>();
 
@@ -55,6 +62,7 @@ namespace IdlePlus.TexturePack {
 				Rebuild();
 				_root.SetActive(true);
 				_root.transform.SetAsLastSibling();
+				FetchCatalog();
 			} catch (Exception e) {
 				IdleLog.Error("Couldn't open the texture pack window.", e);
 			}
@@ -71,6 +79,76 @@ namespace IdlePlus.TexturePack {
 			CheckCompatibility();
 			Hide();
 		}
+
+		#region Downloads
+
+		// Ask GitHub which packs can be downloaded. Once per session is enough.
+		private static void FetchCatalog() {
+			if (_catalog != null || _fetching) return;
+			_fetching = true;
+			System.Threading.Tasks.Task.Run(async () => {
+				List<CatalogPack> list = null;
+				var note = "";
+				try { list = await PackCatalog.Fetch().ConfigureAwait(false); }
+				catch (Exception e) { note = "Couldn't get the list of downloadable packs: " + (e.InnerException?.Message ?? e.Message); }
+				MainThread.Post(() => {
+					_fetching = false;
+					_catalog = list;
+					_catalogNote = note;
+					if (note.Length > 0) IdleLog.Info(note);
+					if (_root != null && _root.activeSelf) Rebuild();
+				});
+			});
+		}
+
+		// The packs in the list that aren't installed, or are installed in an older version.
+		private static List<CatalogPack> Downloadable(out Dictionary<string, int> installed) {
+			var result = new List<CatalogPack>();
+			installed = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+			if (_catalog == null) return result;
+			try { installed = PackCatalog.Installed(TexturePackManager.Folder); } catch { /* treat as none */ }
+			foreach (var pack in _catalog) {
+				var have = installed.TryGetValue(pack.Name, out var version);
+				if (!have || version < pack.Version || DownloadNotes.ContainsKey(pack.Name)) result.Add(pack);
+			}
+			return result;
+		}
+
+		private static void Download(CatalogPack pack) {
+			if (!Busy.Add(pack.Name)) return;
+			DownloadNotes[pack.Name] = "Downloading...";
+			Rebuild();
+			var folder = TexturePackManager.Folder;
+			System.Threading.Tasks.Task.Run(async () => {
+				string note;
+				try {
+					var zip = await PackCatalog.Download(pack).ConfigureAwait(false);
+					PackCatalog.Install(zip, folder, pack);
+					TexturePackManager.AddToActiveFile(pack.Name);
+					note = "<color=#7bd88f>Installed. Restart the game to use it.</color>";
+					IdleLog.Info($"Texture pack {pack.Name} (version {pack.Version}) downloaded and installed.");
+				} catch (Exception e) {
+					note = "<color=#FF7675>Failed: " + Plain(e.InnerException?.Message ?? e.Message) + "</color>";
+					IdleLog.Error($"Couldn't download the texture pack {pack.Name}.", e);
+				}
+				MainThread.Post(() => {
+					Busy.Remove(pack.Name);
+					DownloadNotes[pack.Name] = note;
+					if (_root != null && _root.activeSelf) Rebuild();
+				});
+			});
+		}
+
+		private static void OpenFolder() {
+			var folder = TexturePackManager.Folder;
+			System.IO.Directory.CreateDirectory(folder);
+			System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", "\"" + folder + "\"") { UseShellExecute = false });
+		}
+
+		private static string Megabytes(long bytes) =>
+			bytes <= 0 ? "" : (bytes / 1048576.0).ToString(bytes < 10485760 ? "0.0" : "0", System.Globalization.CultureInfo.InvariantCulture) + " MB";
+
+		#endregion
 
 		#region Compatibility
 
@@ -119,17 +197,64 @@ namespace IdlePlus.TexturePack {
 		private static void Rebuild() {
 			for (var i = _list.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(_list.GetChild(i).gameObject);
 
+			const float height = 58, gap = 6;
+			var downloadable = Downloadable(out var installed);
+			// Seven rows fit; what can be downloaded takes its share, with one row's worth for the heading.
+			var room = downloadable.Count > 0 ? Math.Max(2, 6 - Math.Min(downloadable.Count, 4)) : 7;
+			var shown = Math.Min(Rows.Count, room);
+
 			if (Rows.Count == 0) {
 				var none = CraftCalculatorPopup.Text("None", _list,
-					"No texture packs found. Put pack folders in BepInEx/plugins/IdlePlus/texturepacks and restart the game.",
-					18, TextAlignmentOptions.TopLeft);
+					"No texture packs installed. Download one below, or put a pack folder or .zip in the texture packs " +
+					"folder and restart the game.", 18, TextAlignmentOptions.TopLeft);
 				TopLeft(none.rectTransform, 0, 0, 712, 60);
 				none.enableWordWrapping = true;
-				return;
+				shown = 1;
 			}
 
-			const float height = 58, gap = 6;
-			for (var i = 0; i < Rows.Count && i < 7; i++) {
+			// What can be downloaded.
+			var y = -shown * (height + gap);
+			var noteText = _fetching ? "Looking for packs to download..." : _catalogNote;
+			if (downloadable.Count > 0 || noteText.Length > 0) {
+				var heading = CraftCalculatorPopup.Text("Heading", _list,
+					downloadable.Count > 0 ? "Available to download" : Plain(noteText), 18, TextAlignmentOptions.Left);
+				TopLeft(heading.rectTransform, 0, y - 6, 712, 28);
+				heading.color = new Color(0.7f, 0.7f, 0.7f, 1f);
+				y -= 40;
+			}
+			for (var i = 0; i < downloadable.Count && i < 7 - shown - 1 + (Rows.Count == 0 ? 0 : 0); i++) {
+				var pack = downloadable[i];
+				var rect = Rect("Download" + i, _list);
+				TopLeft(rect, 0, y - i * (height + gap), 712, height);
+				rect.gameObject.AddComponent<Image>().color = RowColor;
+
+				var title = Plain(pack.Name) + "  <size=75%><color=#a0a0a0>by " + Plain(pack.Author) + "</color></size>";
+				var name = CraftCalculatorPopup.Text("Name", rect, title, 20, TextAlignmentOptions.Left);
+				TopLeft(name.rectTransform, 14, -4, 520, 30);
+				name.enableWordWrapping = false;
+				name.overflowMode = TextOverflowModes.Ellipsis;
+
+				var update = installed.TryGetValue(pack.Name, out var have);
+				if (!DownloadNotes.TryGetValue(pack.Name, out var note))
+					note = (update ? "Update available. " : "") + Plain(pack.Description) +
+					       (pack.Size > 0 ? "  (" + Megabytes(pack.Size) + ")" : "");
+				var detail = CraftCalculatorPopup.Text("Detail", rect, note, 15, TextAlignmentOptions.Left);
+				TopLeft(detail.rectTransform, 14, -32, 540, 22);
+				detail.color = new Color(0.65f, 0.65f, 0.65f, 1f);
+				detail.richText = true;
+				detail.enableWordWrapping = false;
+				detail.overflowMode = TextOverflowModes.Ellipsis;
+
+				// Nothing left to do once it is installed and up to date.
+				var done = update && have >= pack.Version;
+				if (!done && !Busy.Contains(pack.Name)) {
+					var button = MakeButton("Get", rect, update ? "Update" : "Download", OnColor, () => Download(pack));
+					TopLeft(button, 564, -10, 140, 38);
+				}
+			}
+
+			if (Rows.Count == 0) return;
+			for (var i = 0; i < shown; i++) {
 				var index = i;
 				var row = Rows[i];
 
@@ -207,7 +332,8 @@ namespace IdlePlus.TexturePack {
 
 			var hint = CraftCalculatorPopup.Text("Hint", panel,
 				"Turn packs on or off and put them in order. Where two packs change the same picture, the one higher " +
-				"in the list is used. Wallpapers change straight away; restart the game for everything else.",
+				"in the list is used. Wallpapers change straight away; restart the game for everything else. " +
+				"To add a pack of your own, put its folder or .zip in the texture packs folder.",
 				16, TextAlignmentOptions.TopLeft);
 			TopLeft(hint.rectTransform, 24, -58, 712, 66);
 			hint.enableWordWrapping = true;
@@ -220,6 +346,11 @@ namespace IdlePlus.TexturePack {
 			save.anchorMin = save.anchorMax = save.pivot = new Vector2(1, 0);
 			save.anchoredPosition = new Vector2(-24, 20);
 			save.sizeDelta = new Vector2(180, 46);
+
+			var open = MakeButton("OpenFolder", panel, "Open folder", ButtonColor, OpenFolder);
+			open.anchorMin = open.anchorMax = open.pivot = new Vector2(0, 0);
+			open.anchoredPosition = new Vector2(24, 20);
+			open.sizeDelta = new Vector2(180, 46);
 
 			var cancel = MakeButton("Cancel", panel, "Cancel", ButtonColor, Hide);
 			cancel.anchorMin = cancel.anchorMax = cancel.pivot = new Vector2(1, 0);

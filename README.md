@@ -46,6 +46,9 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   tabs in a browser (also Ctrl+1..9 and Ctrl+Tab). A `+` starts another game window, a
   layout menu puts the windows side by side, stacked or in a grid, and only one window
   has a taskbar button. A tab is marked when that account went idle or died.
+- **Downloadable texture packs**: the texture pack window lists packs you can download or
+  update from this page with one click, and has a button to open your texture packs
+  folder. A pack can be added as a folder or as a `.zip`.
 - **Task queue time**: a total time estimate at the top of the task queue, including
   tasks set to run until out of materials.
 - **Total wealth**: hover the gold display in the inventory. Wealth is saved per account,

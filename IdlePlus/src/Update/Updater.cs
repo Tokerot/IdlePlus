@@ -28,6 +28,9 @@ namespace IdlePlus.Update {
 
 		private const string SettingsPopupPath = "PopupManager/Canvas/HardPopups/SettingsPopup2";
 		private const string MarkName = "IdlePlusUpdateMark";
+		private const string LogoPath = "GameCanvas/UISafeArea/HeaderPanel/Logo";
+		private const string NoticeName = "IdlePlusUpdateNotice";
+		private const float CheckEvery = 3600f; // seconds
 		private const string Orange = "#FDCB6E";
 
 		private static readonly Color PanelColor = new Color(0.10f, 0.12f, 0.16f, 0.98f);
@@ -44,6 +47,11 @@ namespace IdlePlus.Update {
 		private static GameObject _updateButton, _skipButton, _restartButton;
 
 		private static float _nextIndicatorTick;
+		private static float _nextCheck;
+		private static bool _checking;
+		private static string _skipped = "";
+		private static GameObject _notice;
+		private static TextMeshProUGUI _noticeLabel;
 		private static TextMeshProUGUI _versionText;
 		private static GameObject _tabMark;
 		private static string _shownVersionText;
@@ -60,6 +68,7 @@ namespace IdlePlus.Update {
 		public static void CheckOnce() {
 			if (_checked) return;
 			_checked = true;
+			_nextCheck = Time.unscaledTime + CheckEvery;
 			try {
 				UpdateCore.CleanUp(DllPath);
 
@@ -75,6 +84,7 @@ namespace IdlePlus.Update {
 
 				if (!ModSettings.Features.CheckForUpdates.Value) return;
 				var skipped = (SharedFiles.ReadAllText(SkipFile) ?? "").Trim();
+				_skipped = skipped;
 
 				Task.Run(async () => {
 					try {
@@ -198,6 +208,7 @@ namespace IdlePlus.Update {
 
 		private static void OnSkip() {
 			if (_busy || _available == null) return;
+			_skipped = _available.Version;
 			try { SharedFiles.WriteAllText(SkipFile, _available.Version); }
 			catch (Exception e) { IdleLog.Warn("Couldn't remember the skipped version: " + e.Message); }
 			Hide();
@@ -254,11 +265,87 @@ namespace IdlePlus.Update {
 
 		/// <summary>Called every frame, does its work a few times a second.</summary>
 		public static void Tick() {
-			if (_available == null && _installed.Length == 0) return;
 			if (Time.unscaledTime < _nextIndicatorTick) return;
 			_nextIndicatorTick = Time.unscaledTime + 0.3f;
+			if (_checked && Time.unscaledTime >= _nextCheck) CheckAgain();
+			if (_available == null && _installed.Length == 0) return;
 			try { UpdateIndicators(); }
 			catch { /* the settings window isn't there in this scene, try again later */ }
+			try { UpdateNotice(); }
+			catch { /* not in the game yet, try again later */ }
+		}
+
+		// While the game stays open, look again every hour. A new version found
+		// this way doesn't pop up in the middle of playing: it shows as a small
+		// notice next to the game's logo, which opens the update window.
+		private static void CheckAgain() {
+			_nextCheck = Time.unscaledTime + CheckEvery;
+			if (_checking || _busy || !ModSettings.Features.CheckForUpdates.Value) return;
+			try { RefreshInstalled(); } catch { /* another window's note, not essential */ }
+			_checking = true;
+			Task.Run(async () => {
+				UpdateInfo info = null;
+				try { info = await UpdateCore.FindNewer(Current).ConfigureAwait(false); }
+				catch (Exception e) {
+					IdleLog.Info("Couldn't check for an Idle Plus update: " + (e.InnerException?.Message ?? e.Message));
+				}
+				MainThread.Post(() => {
+					_checking = false;
+					if (info == null) return;
+					if (_available == null || _available.Version != info.Version)
+						IdleLog.Info($"Idle Plus {info.Version} is available (this is {Current}).");
+					_available = info;
+				});
+			});
+		}
+
+		// The small notice in the game's header, to the right of the logo.
+		private static void UpdateNotice() {
+			if (_notice == null) {
+				var logo = GameObject.Find(LogoPath);
+				if (logo == null) return; // the main menu, or a screen without the header
+				var old = logo.transform.Find(NoticeName);
+				if (old != null) UnityEngine.Object.Destroy(old.gameObject);
+
+				var rect = new GameObject(NoticeName).AddComponent<RectTransform>();
+				rect.SetParent(logo.transform, false);
+				// Hangs off the logo's right edge, so it follows wherever the game puts the logo.
+				rect.anchorMin = rect.anchorMax = new Vector2(1f, 0.5f);
+				rect.pivot = new Vector2(0f, 0.5f);
+				rect.anchoredPosition = new Vector2(14f, 0f);
+				rect.sizeDelta = new Vector2(210f, 34f);
+				var image = rect.gameObject.AddComponent<Image>();
+				image.color = new Color(0.72f, 0.48f, 0.10f, 1f);
+				var button = rect.gameObject.AddComponent<Button>();
+				button.targetGraphic = image;
+				button.onClick.AddListener((UnityAction)(() => {
+					try { if (_available != null) ShowAvailable(); }
+					catch (Exception e) { IdleLog.Error("Couldn't open the update window.", e); }
+				}));
+				_noticeLabel = CraftCalculatorPopup.Text("Label", rect, "", 16, TextAlignmentOptions.Center);
+				_noticeLabel.rectTransform.anchorMin = Vector2.zero;
+				_noticeLabel.rectTransform.anchorMax = Vector2.one;
+				_noticeLabel.rectTransform.offsetMin = _noticeLabel.rectTransform.offsetMax = Vector2.zero;
+				_noticeLabel.enableWordWrapping = false;
+				_noticeLabel.enableAutoSizing = true;
+				_noticeLabel.fontSizeMin = 10;
+				_noticeLabel.fontSizeMax = 16;
+				_notice = rect.gameObject;
+			}
+
+			var newest = _available != null ? _available.Version : _installed;
+			// A version the player chose to skip doesn't nag here either (it still shows in the settings).
+			if (!IsInstalled(newest) && newest == _skipped) {
+				if (_notice.activeSelf) _notice.SetActive(false);
+				return;
+			}
+			var wanted = IsInstalled(newest) ? "Idle Plus " + newest + ": restart to use" : "Idle Plus " + newest + " available";
+			if (_noticeLabel != null && _noticeLabel.text != wanted) _noticeLabel.text = wanted;
+			// Only something to click when there is an update to show.
+			var clickable = _available != null;
+			var graphic = _notice.GetComponent<Image>();
+			if (graphic != null && graphic.raycastTarget != clickable) graphic.raycastTarget = clickable;
+			if (!_notice.activeSelf) _notice.SetActive(true);
 		}
 
 		private static void UpdateIndicators() {

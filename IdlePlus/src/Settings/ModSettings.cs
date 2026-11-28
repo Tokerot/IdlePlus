@@ -57,7 +57,7 @@ namespace IdlePlus.Settings {
 				"feature_accountTabs",
 				"Account tabs: a strip to switch between your open game windows, add one, or lay them out side by side.",
 				1,
-				"Off", "With 2+ game windows", "Always"
+				"Off", "On", "Only with 2+ game windows"
 			);
 
 			public static readonly ToggleSetting AccountTabsOneTaskbarButton = ToggleSetting.Create(

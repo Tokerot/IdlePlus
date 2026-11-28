@@ -35,7 +35,7 @@ namespace IdlePlus.TexturePack {
 		private readonly List<TexturePack> _texturePacks = new List<TexturePack>();
 		private List<TexturePack> _active = new List<TexturePack>();
 
-		private static string Folder => Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus", "texturepacks");
+		public static string Folder => Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus", "texturepacks");
 
 		public static void Load() {
 			Instance = new TexturePackManager();
@@ -46,11 +46,18 @@ namespace IdlePlus.TexturePack {
 				try { if (!File.Exists(readmePath)) File.WriteAllText(readmePath, "Place your texture packs here."); }
 				catch (IOException) { /* another game window is writing it */ }
 
-				foreach (var directory in Directory.GetDirectories(Folder)) {
-					// Make sure it is a texture pack by looking after the texture pack file.
-					if (!File.Exists(Path.Combine(directory, TexturePackFile))) continue;
+				// Packs dropped in as a .zip are unpacked first.
+				foreach (var note in PackCatalog.UnpackLocalZips(Folder)) IdleLog.Info("Texture packs: " + note);
+
+				foreach (var outer in Directory.GetDirectories(Folder)) {
+					if (Path.GetFileName(outer).StartsWith(".")) continue; // a half-finished download
+					// The pack may be in the folder itself or in a folder inside it.
+					var directory = PackCatalog.FindPackFolder(outer);
+					if (directory == null) continue;
 					var meta = PackMeta.Load(directory, File.ReadAllLines(Path.Combine(directory, TexturePackFile)));
 					if (meta == null) continue;
+					// The same pack twice (a zip and a folder of it, say): keep the first.
+					if (Instance._texturePacks.Exists(pack => pack.Meta.Name == meta.Name)) continue;
 					Instance._texturePacks.Add(new TexturePack(directory, meta));
 				}
 
@@ -74,6 +81,21 @@ namespace IdlePlus.TexturePack {
 				if (name.Length > 0 && !names.Contains(name)) names.Add(name);
 			}
 			return names;
+		}
+
+		/// <summary>
+		/// A pack that was just downloaded isn't loaded until the game restarts.
+		/// Put it at the top of the saved list so it is on when it does.
+		/// </summary>
+		public static void AddToActiveFile(string name) {
+			try {
+				var names = ReadActiveNames();
+				if (names.Contains(name)) return;
+				names.Insert(0, name);
+				SharedFiles.WriteAllText(Path.Combine(Folder, ActiveFile), string.Join("\n", names));
+			} catch (Exception e) {
+				IdleLog.Warn("Couldn't turn the downloaded pack on: " + e.Message);
+			}
 		}
 
 		/// <summary>Make these packs the active ones, in this order, and remember it.</summary>

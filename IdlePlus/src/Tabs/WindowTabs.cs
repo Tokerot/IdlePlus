@@ -73,7 +73,7 @@ namespace IdlePlus.Tabs {
 			}
 		}
 
-		// 0: off, 1: when several windows are open, 2: always.
+		// 0: off, 1: always, 2: only when several windows are open.
 		private static int Mode => ModSettings.Features.AccountTabs.Value;
 
 		/// <summary>Something happened in this window the player should look at (idle, died...).</summary>
@@ -124,7 +124,7 @@ namespace IdlePlus.Tabs {
 			if (several && _layout == TabLayouts.Tabs && _active != Me) Follow(handle);
 			else _minimizedToFollow = false;
 
-			var show = Mode == 2 || several;
+			var show = Mode == 1 || several;
 			if (!show) {
 				if (_root != null) _root.SetActive(false);
 				return;
@@ -417,7 +417,9 @@ namespace IdlePlus.Tabs {
 				Button("Tab" + window.Pid, _strip, label, current ? CurrentTabColor : TabColor, 150, () => SwitchTo(window));
 			}
 			Button("Add", _strip, "+", ButtonColor, 28, OpenAnother);
-			Button("Layout", _strip, "Layout", ButtonColor, 64, () => _menu.SetActive(!_menu.activeSelf));
+			// With a single window there is nothing to lay out.
+			if (_windows.Count >= 2)
+				Button("Layout", _strip, "Layout", ButtonColor, 64, () => _menu.SetActive(!_menu.activeSelf));
 
 			// The layout choices, opening below the strip.
 			var menu = Rect("LayoutMenu", _root.transform);
