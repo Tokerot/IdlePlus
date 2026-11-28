@@ -83,20 +83,13 @@ namespace IdlePlus.Settings {
 		#region UI
 
 		public static readonly SettingCategory UICategory = SettingCategory.Create("UI",
-			UI.EnhancedInventoryStats, UI.TaskCardBackground, UI.ColorTheme);
+			UI.EnhancedInventoryStats, UI.ColorTheme);
 
 		public static class UI {
 			public static readonly ToggleSetting EnhancedInventoryStats = ToggleSetting.Create(
 				"ui_enhancedInventoryStats", true,
 				"Enhanced inventory equipment stats.",
 				true
-			);
-
-			public static readonly DropdownSetting TaskCardBackground = DropdownSetting.Create(
-				"ui_taskCardBackground",
-				"How solid the box behind each task card is. Lower shows more wallpaper.",
-				0,
-				"100%", "75%", "50%", "25%", "10%", "0%"
 			);
 
 			public static readonly DropdownSetting ColorTheme = DropdownSetting.Create(

@@ -25,7 +25,7 @@ namespace IdlePlus {
 			ModAuthor = "Uraxys",
 			ModID = "idleplus",
 			ModGuid = "dev.uraxys.idleplus",
-			ModVersion = "2.9.2"
+			ModVersion = "2.10.1"
 #if DEBUG
 			             + "-DEBUG";
 #else

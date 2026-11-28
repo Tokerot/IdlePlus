@@ -62,9 +62,11 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   `smithing_bronze.jpg`, or by position: `cooking_tab2.jpg`). The **Skill Wallpapers** pack on
   the releases page has a drawn landscape for all 27 screens and 41 tabs; the scripts that
   draw it are in `tools/wallpapers`.
-- **Task card transparency**: fade the task card background while keeping its text,
-  picture and progress bar.
-- **Colour themes**: recolour the interface with presets or a colour wheel,
+- **Transparency sliders**: two sliders in the game's own Graphics settings (General tab) set how
+  solid task cards and the other panels on a page are, so more of a wallpaper shows through.
+  Text, pictures, buttons and progress bars stay fully visible.
+- **Colour themes**: recolour the interface with presets or a colour wheel (also reachable
+  from the Graphics settings),
   including the picture buttons beside the inventory.
 - **Market value** on items and **enhanced inventory stats**, from the original mod.
 
