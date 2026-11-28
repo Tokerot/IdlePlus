@@ -36,13 +36,16 @@ namespace IdlePlus.Settings.Types {
 		#region Serialization
 
 		public override byte[] Serialize() {
-			return Encoding.UTF8.GetBytes(Value);
+			// The settings file stores at most 255 bytes per setting.
+			var bytes = Encoding.UTF8.GetBytes(Value ?? "");
+			return bytes.Length <= 255 ? bytes : new byte[0];
 		}
 
 		public override void Deserialize(byte[] data) {
 			try {
 				Value = Encoding.UTF8.GetString(data);
-				IdleLog.Info($"Deserialized string setting: {Id}, value: {Value}");
+				// The value can be a secret (a webhook address), keep it out of the log.
+				IdleLog.Info($"Deserialized string setting: {Id}, {(Value.Length > 0 ? "set" : "empty")}");
 			} catch (Exception e) {
 				IdleLog.Error($"Failed to deserialize string setting: {Id}", e);
 			}

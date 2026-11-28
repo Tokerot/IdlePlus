@@ -25,7 +25,7 @@ namespace IdlePlus {
 			ModAuthor = "Uraxys",
 			ModID = "idleplus",
 			ModGuid = "dev.uraxys.idleplus",
-			ModVersion = "2.1.1"
+			ModVersion = "2.4.3"
 #if DEBUG
 			             + "-DEBUG";
 #else
@@ -53,6 +53,7 @@ namespace IdlePlus {
 			// Load harmony patches.
 			var harmony = new Harmony(ModGuid);
 			harmony.PatchAll();
+			global::IdlePlus.Webhooks.WebhookPatches.Apply(harmony);
 			
 			// Events
 			Events.Scene.OnLobby.Register(OnSceneLobby);
@@ -76,6 +77,7 @@ namespace IdlePlus {
 		}
 		
 		private static void OnLogin(PlayerLoginEventContext ctx) {
+			global::IdlePlus.Webhooks.OwnSession.Started();
 			// Do one time initialization for objects that are only created once.
 			InitializeOnceAttributeHandler.InitializeOnce();
 			// Do initialization for objects that are recreated on login.
@@ -93,6 +95,7 @@ namespace IdlePlus {
 		}
 
 		private static void OnSceneLobby() {
+			global::IdlePlus.Webhooks.OwnSession.Ended(false);
 			// Update the window title to display "Idle Clans".
 			// NOTE: Only works on windows.
 			if (WindowHandle != IntPtr.Zero) {

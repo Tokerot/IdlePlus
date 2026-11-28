@@ -104,11 +104,114 @@ namespace IdlePlus.Settings {
 		}
 		#endregion
 
+		#region Hooks
+
+		public static readonly SettingCategory HooksCategory = SettingCategory.Create("Webhooks: where to send",
+			Hooks.Url, Hooks.Token);
+
+		public static readonly SettingCategory HooksClanCategory = SettingCategory.Create("Webhooks: clan",
+			Hooks.ClanActions, Hooks.ClanLogins, Hooks.ClanEvents, Hooks.ClanParties, Hooks.ClanChat);
+
+		public static readonly SettingCategory HooksCombatCategory = SettingCategory.Create("Webhooks: combat and loot",
+			Hooks.BossDrops, Hooks.RareDrops, Hooks.Combat, Hooks.BossDropsSolo);
+
+		public static readonly SettingCategory HooksAccountCategory = SettingCategory.Create("Webhooks: your account",
+			Hooks.Tasks, Hooks.Levels, Hooks.Achievements, Hooks.Quests, Hooks.Market);
+
+		public static readonly SettingCategory HooksSocialCategory = SettingCategory.Create("Webhooks: other players",
+			Hooks.Milestones, Hooks.Invitations, Hooks.PrivateMessages);
+
+		public static readonly SettingCategory BossFileCategory = SettingCategory.Create("Boss drop file",
+			Hooks.BossDropLog);
+
+		public static class Hooks {
+			public static readonly StringSetting Url = StringSetting.Create(
+				"hook_backendUrl",
+				"Webhook address (Discord webhook or your own server)",
+				"",
+				@"^https?:\/\/\S{4,}$",
+				"It must start with http:// or https://"
+			);
+
+			public static readonly StringSetting Token = StringSetting.Create(
+				"hook_backendBarrer",
+				"Token for your own server (not used for Discord)",
+				"",
+				@"^[A-Za-z0-9]{8,}$",
+				"At least 8 letters or digits."
+			);
+
+			private static ToggleSetting Off(string id, string description) => ToggleSetting.Create(id, description, false);
+
+			public static readonly ToggleSetting ClanActions = Off("ClanActionWebHook",
+				"Clan actions: applications, members joining and leaving, ranks, vault, upgrades, tickets.");
+			public static readonly ToggleSetting ClanLogins = Off("hook_clanLogins",
+				"Clan members logging in and out.");
+			public static readonly ToggleSetting ClanEvents = Off("MinigameWebHook",
+				"Clan events starting and ending.");
+			public static readonly ToggleSetting ClanParties = Off("hook_clanParties",
+				"Clan boss parties: someone gathering a party, the fight starting, members defeated.");
+			public static readonly ToggleSetting ClanChat = Off("hook_clanChat",
+				"Clan chat messages (only your clan's own channel).");
+			public static readonly ToggleSetting BossDrops = Off("hook_bossDrops",
+				"Clan boss, party boss and raid loot, with who was there.");
+			public static readonly ToggleSetting RareDrops = Off("hook_rareDrops",
+				"Rare drops from ordinary monsters.");
+			public static readonly ToggleSetting Combat = Off("hook_combat",
+				"Deaths, kill goals reached and raids starting.");
+			public static readonly ToggleSetting Tasks = Off("hook_tasks",
+				"Task queue alerts (finished, paused, idle, died) and disconnects.");
+			public static readonly ToggleSetting Levels = Off("hook_levels",
+				"Your level-ups.");
+			public static readonly ToggleSetting Achievements = Off("hook_achievements",
+				"Achievements you unlock.");
+			public static readonly ToggleSetting Quests = Off("hook_quests",
+				"Daily and weekly quests and exterminating assignments you complete.");
+			public static readonly ToggleSetting Market = Off("hook_market",
+				"Your market offers being posted and completed.");
+			public static readonly ToggleSetting Milestones = Off("hook_milestones",
+				"Milestones of friends and clan members that the game announces.");
+			public static readonly ToggleSetting Invitations = Off("hook_invitations",
+				"Invitations, friend requests, party applications and items sent to you.");
+			public static readonly ToggleSetting PrivateMessages = Off("hook_privateMessages",
+				"Private messages you receive.");
+
+			public static readonly ToggleSetting BossDropsSolo = Off("hook_bossDropsSolo",
+				"Also loot from bosses you fight alone.");
+
+			public static readonly ToggleSetting BossDropLog = Off("hook_bossDropFile",
+				"Save boss drops, who got them and who was in the fight to boss-drops.csv in the mod's folder.");
+
+			public static readonly Dictionary<global::IdlePlus.Webhooks.WebhookKind, ToggleSetting> Toggles =
+				new Dictionary<global::IdlePlus.Webhooks.WebhookKind, ToggleSetting> {
+					{ global::IdlePlus.Webhooks.WebhookKind.ClanActions, ClanActions },
+					{ global::IdlePlus.Webhooks.WebhookKind.ClanLogins, ClanLogins },
+					{ global::IdlePlus.Webhooks.WebhookKind.ClanEvents, ClanEvents },
+					{ global::IdlePlus.Webhooks.WebhookKind.ClanParties, ClanParties },
+					{ global::IdlePlus.Webhooks.WebhookKind.ClanChat, ClanChat },
+					{ global::IdlePlus.Webhooks.WebhookKind.BossDrops, BossDrops },
+					{ global::IdlePlus.Webhooks.WebhookKind.RareDrops, RareDrops },
+					{ global::IdlePlus.Webhooks.WebhookKind.Combat, Combat },
+					{ global::IdlePlus.Webhooks.WebhookKind.Tasks, Tasks },
+					{ global::IdlePlus.Webhooks.WebhookKind.Levels, Levels },
+					{ global::IdlePlus.Webhooks.WebhookKind.Achievements, Achievements },
+					{ global::IdlePlus.Webhooks.WebhookKind.Quests, Quests },
+					{ global::IdlePlus.Webhooks.WebhookKind.Market, Market },
+					{ global::IdlePlus.Webhooks.WebhookKind.Milestones, Milestones },
+					{ global::IdlePlus.Webhooks.WebhookKind.Invitations, Invitations },
+					{ global::IdlePlus.Webhooks.WebhookKind.PrivateMessages, PrivateMessages }
+				};
+		}
+		#endregion
+
 		#endregion
 
 		// Category registration, each category must be registered here, if not
 		// it won't be loaded or saved.
-		public static readonly SettingCategory[] Categories = { FeaturesCategory, UICategory, MarketValueCategory };
+		public static readonly SettingCategory[] Categories = {
+			FeaturesCategory, UICategory, MarketValueCategory, HooksCategory, HooksClanCategory, HooksCombatCategory,
+			HooksAccountCategory, HooksSocialCategory, BossFileCategory
+		};
 
 		#region Save/Load
 

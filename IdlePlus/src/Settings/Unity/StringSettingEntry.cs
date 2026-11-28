@@ -86,8 +86,11 @@ namespace IdlePlus.Settings.Unity {
 					}
 				}
 
+				var changed = Setting.Value != newValue;
 				Setting.Set(newValue);
 				ModSettings.Save();
+				if (changed && ReferenceEquals(Setting, ModSettings.Hooks.Url))
+					global::IdlePlus.Webhooks.WebhookSender.SendTest();
 			}
 		}
 

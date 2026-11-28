@@ -29,6 +29,10 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   and `+` on the inventory management screen. Slots and labels rescale to fit.
 - **Collapsible sidebar**: a small arrow next to "Account" shrinks the left sidebar to
   a strip of icons and gives the page the freed width.
+- **Webhooks**: post boss and raid loot (with who was there), clan activity, clan events,
+  milestones and your own progress to a Discord channel or your own server. Boss drops
+  can also be saved to a spreadsheet file. All off until you set it up. See
+  [WEBHOOKS.md](WEBHOOKS.md).
 - **Task queue time**: a total time estimate at the top of the task queue, including
   tasks set to run until out of materials.
 - **Total wealth**: hover the gold display in the inventory. Wealth is saved per account,
@@ -46,7 +50,7 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
 - **Market value** on items and **enhanced inventory stats**, from the original mod.
 
 Removed from the original: chat commands and chat item display, profile viewer, edit
-offer, webhooks.
+offer.
 
 ## Installation
 1. Download a current BepInEx 6 bleeding edge build for Unity IL2CPP, Windows x64, from [here](https://builds.bepinex.dev/projects/bepinex_be) (this fork was built against be.788).

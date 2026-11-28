@@ -32,6 +32,10 @@ namespace IdlePlus {
 
 		private static readonly HashSet<int> StartingObjects = new HashSet<int>();
 
+		public void OnApplicationQuit() {
+			global::IdlePlus.Webhooks.OwnSession.Ended(true);
+		}
+
 		public void Update() {
 			// Tick tasks.
 			IdleTasks.Tick();
@@ -41,6 +45,7 @@ namespace IdlePlus {
 			PollScene();
 			global::IdlePlus.Theme.ThemeSprites.Tick();
 			global::IdlePlus.Patches.UI.SidebarCollapse.Tick();
+			global::IdlePlus.Webhooks.OwnSession.Tick();
 			
 			// I hate Unity, I really do, the pain of some things, in my other engines I have
 			// implemented these easy methods, just change the window title, maybe the icon, or
