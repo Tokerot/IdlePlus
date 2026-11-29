@@ -19,7 +19,7 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton,
+			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen,
 			Features.CheckForUpdates);
 
 		public static class Features {
@@ -63,6 +63,12 @@ namespace IdlePlus.Settings {
 			public static readonly ToggleSetting AccountTabsOneTaskbarButton = ToggleSetting.Create(
 				"feature_accountTabsOneTaskbarButton",
 				"Account tabs: show one taskbar button for all game windows.",
+				true
+			);
+
+			public static readonly ToggleSetting AccountTabsReopen = ToggleSetting.Create(
+				"feature_accountTabsReopen",
+				"Account tabs: after closing all windows with the X, open the same windows and layout next time.",
 				true
 			);
 

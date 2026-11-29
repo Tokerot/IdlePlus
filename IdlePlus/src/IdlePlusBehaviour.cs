@@ -53,6 +53,7 @@ namespace IdlePlus {
 			global::IdlePlus.Tabs.WindowTabs.Tick();
 			global::IdlePlus.Patches.UI.Opacity.Tick();
 			global::IdlePlus.Patches.UI.GraphicsSettingsControls.Tick();
+			global::IdlePlus.TexturePack.MonsterExport.Tick();
 			
 			// I hate Unity, I really do, the pain of some things, in my other engines I have
 			// implemented these easy methods, just change the window title, maybe the icon, or

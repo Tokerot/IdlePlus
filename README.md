@@ -45,7 +45,10 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   tab per open window; clicking one brings that window forward in the same place, like
   tabs in a browser (also Ctrl+1..9 and Ctrl+Tab). A `+` starts another game window, a
   layout menu puts the windows side by side, stacked or in a grid, and only one window
-  has a taskbar button. A tab is marked when that account went idle or died.
+  has a taskbar button. A red `X` closes every game window (it asks first), and the next
+  time the game starts the same windows open again in the same layout. The strip folds
+  into a small tab that can be slid along the top of the window. A tab is marked when
+  that account went idle or died.
 - **Downloadable texture packs**: the texture pack window lists packs you can download or
   update from this page with one click, and has a button to open your texture packs
   folder. A pack can be added as a folder or as a `.zip`.
@@ -56,6 +59,10 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   Works with several game windows open at once.
 - **Texture packs**: change item and monster pictures. Several packs can be active at
   once, in a priority order you choose (Settings > Idle Plus > Texture packs...).
+  Monster pictures from a pack are used everywhere a monster is shown: its card, the
+  screen before a fight, the fight, and the exterminating page. For pack makers: an empty
+  file `plugins/IdlePlus/dev/export-monsters.txt` makes the mod save the game's own monster
+  pictures to `dev/monsters` as you open the combat areas.
 - **Wallpaper per screen and per tab**: a texture pack can hold a different wallpaper for every
   screen, as `backgrounds/<screen>.png` or `.jpg` (for example `brewing.jpg`, `default.jpg`),
   and for every tab inside a screen, as `<screen>_<tab>` (`combat_haunted_graveyard.jpg`,
