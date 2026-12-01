@@ -444,6 +444,7 @@ namespace IdlePlus.Update {
 			}
 
 			_root = new GameObject("IdlePlusUpdate");
+			global::IdlePlus.Unity.PopupStyle.Register(_root);
 			_root.SetActive(false);
 			UnityEngine.Object.DontDestroyOnLoad(_root);
 			var canvas = _root.AddComponent<Canvas>();

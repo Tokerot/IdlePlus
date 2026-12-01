@@ -19,7 +19,7 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen,
+			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen, Features.BirdWatching, Features.BestInSlot,
 			Features.CheckForUpdates);
 
 		public static class Features {
@@ -69,6 +69,18 @@ namespace IdlePlus.Settings {
 			public static readonly ToggleSetting AccountTabsReopen = ToggleSetting.Create(
 				"feature_accountTabsReopen",
 				"Account tabs: after closing all windows with the X, open the same windows and layout next time.",
+				true
+			);
+
+			public static readonly ToggleSetting BestInSlot = ToggleSetting.Create(
+				"feature_bestInSlot",
+				"Best in slot: a button by your equipment that checks your gear for the task you are doing.",
+				true
+			);
+
+			public static readonly ToggleSetting BirdWatching = ToggleSetting.Create(
+				"feature_birdWatching",
+				"Bird Watching: a just-for-fun skill that gains experience while you are idle. Only on this computer.",
 				true
 			);
 

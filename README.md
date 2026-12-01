@@ -13,6 +13,13 @@ button, confirms an offer or sends anything to the game server for you. The most
 does is switch screens and fill in a form that you then confirm or cancel yourself.
 
 ## Features
+- **Best in slot**: a shield button by the Equipment/Pets buttons. It turns amber when
+  you own better gear than you are wearing for the task you are doing. Click it for a
+  slot-by-slot list: what you wear, the best you own, and anything better you could get
+  at your level. The arrows show any other skill or combat style. It works from the
+  items' own numbers and only shows information; it never equips anything.
+- **Bird Watching**: a just-for-fun skill that gains experience while you are idle. It
+  exists only on your computer and has no effect on the real game.
 - **Craft calculator**: a `$` button on crafting task cards. Enter how many you want and
   it compares buying the finished item with crafting it, using live market listings,
   what you own, and your upgrades and boosts (ingredient savings, double loot and so on).

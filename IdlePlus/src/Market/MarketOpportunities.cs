@@ -348,6 +348,7 @@ namespace IdlePlus.Market {
 
 		private static void Build() {
 			_root = new GameObject("IdlePlusMarketOpportunities");
+			global::IdlePlus.Unity.PopupStyle.Register(_root);
 			_root.SetActive(false);
 			UnityEngine.Object.DontDestroyOnLoad(_root);
 

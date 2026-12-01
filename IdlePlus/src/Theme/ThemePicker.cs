@@ -125,6 +125,7 @@ namespace IdlePlus.Theme {
 
 		private static void Build() {
 			_root = new GameObject("IdlePlusThemePicker");
+			global::IdlePlus.Unity.PopupStyle.Register(_root);
 			_root.SetActive(false);
 			UnityEngine.Object.DontDestroyOnLoad(_root);
 

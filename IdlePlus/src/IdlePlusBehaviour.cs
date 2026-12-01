@@ -35,6 +35,7 @@ namespace IdlePlus {
 		public void OnApplicationQuit() {
 			global::IdlePlus.Tabs.WindowTabs.Closing();
 			global::IdlePlus.Xp.XpHover.Save();
+			global::IdlePlus.BirdWatching.BirdWatching.Save();
 			global::IdlePlus.Webhooks.OwnSession.Ended(true);
 		}
 
@@ -54,6 +55,11 @@ namespace IdlePlus {
 			global::IdlePlus.Patches.UI.Opacity.Tick();
 			global::IdlePlus.Patches.UI.GraphicsSettingsControls.Tick();
 			global::IdlePlus.TexturePack.MonsterExport.Tick();
+			global::IdlePlus.BirdWatching.BirdWatching.Tick();
+			global::IdlePlus.BirdWatching.BirdWatchingPage.Tick();
+			global::IdlePlus.BirdWatching.BirdWatchingExtras.Tick();
+			global::IdlePlus.BestInSlot.BestInSlotWindow.Tick();
+			global::IdlePlus.Unity.PopupStyle.Tick();
 			
 			// I hate Unity, I really do, the pain of some things, in my other engines I have
 			// implemented these easy methods, just change the window title, maybe the icon, or

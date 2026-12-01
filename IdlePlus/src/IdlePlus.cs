@@ -25,7 +25,7 @@ namespace IdlePlus {
 			ModAuthor = "Uraxys",
 			ModID = "idleplus",
 			ModGuid = "dev.uraxys.idleplus",
-			ModVersion = "2.11.2"
+			ModVersion = "2.12.0"
 #if DEBUG
 			             + "-DEBUG";
 #else
@@ -54,6 +54,7 @@ namespace IdlePlus {
 			var harmony = new Harmony(ModGuid);
 			harmony.PatchAll();
 			global::IdlePlus.Webhooks.WebhookPatches.Apply(harmony);
+			global::IdlePlus.BirdWatching.BirdWatchingExtras.Apply(harmony);
 			
 			// Events
 			Events.Scene.OnLobby.Register(OnSceneLobby);
@@ -96,6 +97,7 @@ namespace IdlePlus {
 
 		private static void OnSceneLobby() {
 			global::IdlePlus.Xp.XpHover.LoggedOut();
+			global::IdlePlus.BirdWatching.BirdWatching.LoggedOut();
 			global::IdlePlus.Webhooks.OwnSession.Ended(false);
 			global::IdlePlus.Update.Updater.CheckOnce();
 			// Update the window title to display "Idle Clans".
