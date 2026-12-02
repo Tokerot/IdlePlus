@@ -150,6 +150,16 @@ namespace IdlePlus.Unity {
 
 		#endregion
 
+		/// <summary>Gives one box the game's rounded panel, for things that aren't a whole window.</summary>
+		public static void Dress(Transform box) {
+			try {
+				if (box == null || box.Find(SkinName) != null || !Capture()) return;
+				AddSkin(box, _panel);
+				var flat = box.GetComponent<Image>();
+				if (flat != null) flat.color = Clear;
+			} catch { /* keeps its plain look */ }
+		}
+
 		private static void Apply(Transform panel) {
 			if (!Capture()) return;
 

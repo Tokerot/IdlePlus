@@ -44,6 +44,8 @@ namespace IdlePlus.BestInSlot {
 		public readonly List<SlotAdvice> Slots = new List<SlotAdvice>();
 		public string Summary;
 		public int Swaps;
+		public double WornValue;     // skilling: the percentage worn now; combat: the damage estimate
+		public double BestValue;     // the same for the best set owned
 		public int Upgrades;
 	}
 
@@ -379,6 +381,68 @@ namespace IdlePlus.BestInSlot {
 
 		#endregion
 
+		/// <summary>
+		/// The most any gear in the game gives to a skill, whatever the player's levels:
+		/// best tool, a guardian's tool on top where it has a percentage, outfit, cape,
+		/// and jewellery enchanted for the skill.
+		/// </summary>
+		public static float MaxSkillPct(Skill skill) {
+			var data = PlayerData.Instance;
+			if (data == null) return 0f;
+			LoadCatalogue();
+			var run = new Run { Context = new GearContext { Mode = GearMode.Skilling, Skill = skill }, Data = data };
+			var total = 0f;
+			foreach (var slot in Slots) {
+				if (slot == EquipmentSlot.Pet || slot == EquipmentSlot.LeftHand) continue;
+				if (!Catalogue.TryGetValue(slot, out var items)) continue;
+				float best = 0f, guardian = 0f;
+				foreach (var item in items) {
+					var pct = SkillPct(run, item, skill, true);
+					if (slot == EquipmentSlot.RightHand) {
+						if (!item.IsTool) continue;
+						if (IsGuardianTool(item)) { if (pct > guardian) guardian = pct; continue; }
+					}
+					if (pct > best) best = pct;
+				}
+				total += best + guardian;
+			}
+			return total;
+		}
+
+		/// <summary>
+		/// The best extras any gear in the game has for a skill: the gloves' chance of double
+		/// loot and a guardian's tool's chance (both in percent, 0 when there is none).
+		/// </summary>
+		public static void MaxSkillExtras(Skill skill, out float doubleLoot, out float toolChance) {
+			doubleLoot = 0f;
+			toolChance = 0f;
+			LoadCatalogue();
+			if (Catalogue.TryGetValue(EquipmentSlot.Gloves, out var gloves))
+				foreach (var item in gloves) {
+					var effects = item.TriggerEffects;
+					if (effects == null || item.AssociatedSkill != skill) continue;
+					for (var i = 0; i < effects.Length; i++)
+						if (effects[i] != null && effects[i].TriggerType == ItemEffectTriggerType.DoubleLoot &&
+						    effects[i].TriggerChancePercentage > doubleLoot)
+							doubleLoot = effects[i].TriggerChancePercentage;
+				}
+			if (Catalogue.TryGetValue(EquipmentSlot.RightHand, out var tools))
+				foreach (var item in tools)
+					if (IsBuffTool(item, skill) && item.ProcChance > toolChance) toolChance = item.ProcChance;
+		}
+
+		/// <summary>The most that enchanted gear adds to a skill: the best enchanted piece of every slot.</summary>
+		public static float MaxEnchantPct() {
+			LoadCatalogue();
+			var total = 0f;
+			foreach (var pair in Catalogue) {
+				var best = 0f;
+				foreach (var item in pair.Value) if (item.EnchantmentBoost > best) best = item.EnchantmentBoost;
+				total += best;
+			}
+			return total;
+		}
+
 		/// <summary>Judges the player's gear for a context. Returns null when the game isn't ready.</summary>
 		public static GearAdvice Evaluate(GearContext context) {
 			var data = PlayerData.Instance;
@@ -530,6 +594,8 @@ namespace IdlePlus.BestInSlot {
 				advice.Slots.Add(belt);
 			}
 
+			advice.WornValue = wornValue;
+			advice.BestValue = bestValue;
 			advice.Summary = Summary(context, wornValue, bestValue, advice);
 			return advice;
 		}

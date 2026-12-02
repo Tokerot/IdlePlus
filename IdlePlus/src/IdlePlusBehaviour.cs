@@ -59,6 +59,7 @@ namespace IdlePlus {
 			global::IdlePlus.BirdWatching.BirdWatchingPage.Tick();
 			global::IdlePlus.BirdWatching.BirdWatchingExtras.Tick();
 			global::IdlePlus.BestInSlot.BestInSlotWindow.Tick();
+			global::IdlePlus.Profit.ProfitFinder.Tick();
 			global::IdlePlus.Unity.PopupStyle.Tick();
 			
 			// I hate Unity, I really do, the pain of some things, in my other engines I have

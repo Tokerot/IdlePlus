@@ -18,6 +18,12 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   slot-by-slot list: what you wear, the best you own, and anything better you could get
   at your level. The arrows show any other skill or combat style. It works from the
   items' own numbers and only shows information; it never equips anything.
+- **Find profitable skill**: a button next to "Train skill" on the task queue. It ranks
+  skilling tasks by profit at the public market prices, in three lists: tasks you can do
+  now in skills still under the level cap, tasks you can do now in any skill, and the best
+  in the game with every level and the best gear. Gold per hour belongs to the game's
+  premium task stats, so hourly figures only show if you have premium; without it the
+  lists go by profit per action. It only shows information.
 - **Bird Watching**: a just-for-fun skill that gains experience while you are idle. It
   exists only on your computer and has no effect on the real game.
 - **Craft calculator**: a `$` button on crafting task cards. Enter how many you want and

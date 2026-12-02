@@ -19,7 +19,7 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen, Features.BirdWatching, Features.BestInSlot,
+			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen, Features.BirdWatching, Features.BestInSlot, Features.ProfitFinder,
 			Features.CheckForUpdates);
 
 		public static class Features {
@@ -75,6 +75,12 @@ namespace IdlePlus.Settings {
 			public static readonly ToggleSetting BestInSlot = ToggleSetting.Create(
 				"feature_bestInSlot",
 				"Best in slot: a button by your equipment that checks your gear for the task you are doing.",
+				true
+			);
+
+			public static readonly ToggleSetting ProfitFinder = ToggleSetting.Create(
+				"feature_profitFinder",
+				"Find profitable skill: a button on the task queue that ranks skilling tasks by profit at market prices.",
 				true
 			);
 
