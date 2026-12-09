@@ -175,6 +175,14 @@ namespace IdlePlus.Theme {
 		// The game gives an element a new colour: remember what it wanted, show the themed one.
 		[HarmonyPrefix]
 		[HarmonyPatch(typeof(Graphic), nameof(Graphic.color), MethodType.Setter)]
+		private static bool PrefixSetColorGuard(Graphic __instance, ref Color value) {
+			// The game sometimes colours an element it has already destroyed (seen when logging
+			// out). Unity then throws; skipping the call keeps that out of the log.
+			if (__instance == null) return false;
+			PrefixSetColor(__instance, ref value);
+			return true;
+		}
+
 		private static void PrefixSetColor(Graphic __instance, ref Color value) {
 			if (_applying) return;
 			try {

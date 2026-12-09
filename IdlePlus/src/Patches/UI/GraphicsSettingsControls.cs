@@ -22,8 +22,8 @@ namespace IdlePlus.Patches.UI {
 
 		private static float _nextTick;
 		private static bool _loggedError;
-		private static Slider _cards, _panels;
-		private static TextMeshProUGUI _cardsLabel, _panelsLabel;
+		private static Slider _cards, _panels, _notices;
+		private static TextMeshProUGUI _cardsLabel, _panelsLabel, _noticesLabel;
 
 		/// <summary>Called every frame, does its work a few times a second.</summary>
 		public static void Tick() {
@@ -52,7 +52,9 @@ namespace IdlePlus.Patches.UI {
 			if (!_cards.gameObject.activeInHierarchy) return;
 			var cards = Mathf.RoundToInt(_cards.value);
 			var panels = Mathf.RoundToInt(_panels.value);
-			if (cards != Opacity.Cards || panels != Opacity.Panels) Opacity.Set(cards, panels);
+			var notices = _notices != null ? Mathf.RoundToInt(_notices.value) : Opacity.Notices;
+			if (cards != Opacity.Cards || panels != Opacity.Panels || notices != Opacity.Notices) Opacity.Set(cards, panels, notices);
+			SetLabel(_noticesLabel, "Item, experience and level-up notices", notices);
 			SetLabel(_cardsLabel, "Task card background", cards);
 			SetLabel(_panelsLabel, "Panel background", panels);
 		}
@@ -79,6 +81,8 @@ namespace IdlePlus.Patches.UI {
 			_cards = MakeSlider(sliderSource, content, Prefix + "CardsSlider", Opacity.Cards, ref index);
 			_panelsLabel = Label(labelSource, content, Prefix + "PanelsText", ref index);
 			_panels = MakeSlider(sliderSource, content, Prefix + "PanelsSlider", Opacity.Panels, ref index);
+			_noticesLabel = Label(labelSource, content, Prefix + "NoticesText", ref index);
+			_notices = MakeSlider(sliderSource, content, Prefix + "NoticesSlider", Opacity.Notices, ref index);
 
 			if (buttonSource != null) {
 				var button = UnityEngine.Object.Instantiate(buttonSource.gameObject, content, false);

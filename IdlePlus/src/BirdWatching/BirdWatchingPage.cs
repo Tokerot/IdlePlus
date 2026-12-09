@@ -52,6 +52,7 @@ namespace IdlePlus.BirdWatching {
 			if (_failed) return;
 			try {
 				if (_shown) WatchForLeaving();
+				if (_shown) BirdScene.Tick();
 
 				if (Time.unscaledTime >= _nextLook) {
 					_nextLook = Time.unscaledTime + 0.5f;
@@ -77,6 +78,7 @@ namespace IdlePlus.BirdWatching {
 		// The scene was unloaded: everything we made is gone with it.
 		private static void Forget() {
 			_tab = _compactTab = _page = null;
+			BirdScene.Forget();
 			_shown = false;
 			Covered.Clear();
 		}
@@ -213,6 +215,7 @@ namespace IdlePlus.BirdWatching {
 				if (canvas != null) canvas.enabled = true;
 			Covered.Clear();
 			if (_page != null) _page.SetActive(false);
+			BirdScene.Clear();
 			MarkTabs(false);
 			try {
 				var nav = NavigationManager.Instance;
@@ -311,6 +314,7 @@ namespace IdlePlus.BirdWatching {
 			_bodyText.rectTransform.offsetMin = new Vector2(24, 16);
 			_bodyText.rectTransform.offsetMax = new Vector2(-24, -16);
 
+			BirdScene.Build(inner);
 			_page = root.gameObject;
 		}
 

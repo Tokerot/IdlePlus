@@ -18,7 +18,7 @@ namespace IdlePlus.Patches.UI {
 	/// </summary>
 	public static class Opacity {
 
-		private static int _cards = -1, _panels = 100;
+		private static int _cards = -1, _panels = 100, _notices = 100;
 		private static float _saveAt = -1f;
 
 		private static string SaveFile => Path.Combine(BepInEx.Paths.PluginPath, "IdlePlus", "opacity.txt");
@@ -28,6 +28,7 @@ namespace IdlePlus.Patches.UI {
 
 		public static int Cards { get { Load(); return _cards; } }
 		public static int Panels { get { Load(); return _panels; } }
+		public static int Notices { get { Load(); return _notices; } }
 		public static float CardFactor => Cards / 100f;
 		public static float PanelFactor => Panels / 100f;
 
@@ -44,14 +45,17 @@ namespace IdlePlus.Patches.UI {
 					value = Mathf.Clamp(value, 0, 100);
 					if (line.Substring(0, split).Trim() == "cards") _cards = value;
 					else if (line.Substring(0, split).Trim() == "panels") _panels = value;
+					else if (line.Substring(0, split).Trim() == "notices") _notices = value;
 				}
 			} catch (Exception e) {
 				IdleLog.Warn("Couldn't load the transparency settings: " + e.Message);
 			}
 		}
 
-		public static void Set(int cards, int panels) {
+		public static void Set(int cards, int panels, int notices) {
 			Load();
+			notices = Mathf.Clamp(notices, 0, 100);
+			if (notices != _notices) { _notices = notices; _saveAt = Time.unscaledTime + 0.6f; }
 			cards = Mathf.Clamp(cards, 0, 100);
 			panels = Mathf.Clamp(panels, 0, 100);
 			if (cards == _cards && panels == _panels) return;
@@ -67,10 +71,11 @@ namespace IdlePlus.Patches.UI {
 		public static void Tick() {
 			if (_saveAt >= 0 && Time.unscaledTime >= _saveAt) {
 				_saveAt = -1f;
-				try { SharedFiles.WriteAllText(SaveFile, "cards=" + _cards + "\npanels=" + _panels); }
+				try { SharedFiles.WriteAllText(SaveFile, "cards=" + _cards + "\npanels=" + _panels + "\nnotices=" + _notices); }
 				catch (Exception e) { IdleLog.Warn("Couldn't save the transparency settings: " + e.Message); }
 			}
 			PanelOpacity.Tick();
+			SmallTouches.Notices();
 		}
 	}
 

@@ -19,7 +19,7 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen, Features.BirdWatching, Features.BestInSlot, Features.ProfitFinder,
+			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen, Features.BirdWatching, Features.Planner, Features.ItemInsight, Features.QuestBadge, Features.RitualPowerInCombat, Features.MarketRecents, Features.PetInsight, Features.BestLoadouts, Features.BestInSlot, Features.ProfitFinder,
 			Features.CheckForUpdates);
 
 		public static class Features {
@@ -75,6 +75,49 @@ namespace IdlePlus.Settings {
 			public static readonly ToggleSetting BestInSlot = ToggleSetting.Create(
 				"feature_bestInSlot",
 				"Best in slot: a button by your equipment that checks your gear for the task you are doing.",
+				true
+			);
+
+			public static readonly ToggleSetting BestLoadouts = ToggleSetting.Create(
+				"feature_bestLoadouts",
+				"Best loadouts: on the combat loadouts popup, show which of your gear is best against each enemy.",
+				true
+			);
+
+			public static readonly ToggleSetting ItemInsight = ToggleSetting.Create(
+				"feature_itemInsight",
+				"Item tooltips: where an item comes from, when the shop pays more than buy orders, and your stack's worth. Also warns before selling a loadout item.",
+				true
+			);
+
+			public static readonly DropdownSetting QuestBadge = DropdownSetting.Create(
+				"feature_questBadge",
+				"The \"!\" bubble on the Quests button.",
+				0,
+				"As the game shows it", "Only when a reward can be claimed", "Never"
+			);
+
+			public static readonly ToggleSetting PetInsight = ToggleSetting.Create(
+				"feature_petInsight",
+				"Pets: a table of the pet's rates in its info window, and success chances in the plundering pet's task list.",
+				true
+			);
+
+			public static readonly ToggleSetting RitualPowerInCombat = ToggleSetting.Create(
+				"feature_ritualPowerInCombat",
+				"Combat: show the ritual power you have left beside the key counter.",
+				true
+			);
+
+			public static readonly ToggleSetting MarketRecents = ToggleSetting.Create(
+				"feature_marketRecents",
+				"Player market: list the items you looked up last under the empty search box.",
+				true
+			);
+
+			public static readonly ToggleSetting Planner = ToggleSetting.Create(
+				"feature_planner",
+				"Planner: a window (button above) with the tower's loot values, the upgrades you lack, a raid bag suggestion and your gold and kill tallies.",
 				true
 			);
 

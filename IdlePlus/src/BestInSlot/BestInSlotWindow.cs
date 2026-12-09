@@ -77,6 +77,7 @@ namespace IdlePlus.BestInSlot {
 					return;
 				}
 				if (_button == null) BuildButton();
+				else PlaceButton(_button.transform);
 				if (_button == null || !_button.activeInHierarchy) return;
 				if (Time.unscaledTime < _nextCheck) return;
 				_nextCheck = Time.unscaledTime + 3f;
@@ -89,6 +90,74 @@ namespace IdlePlus.BestInSlot {
 		}
 
 		#region The button
+
+		private static string _placedAt;
+
+		/// <summary>
+		/// Puts the button after the game's own buttons beside the equipment: it continues the row
+		/// or column they make, past whichever of them is last (the game added Wardrobe there).
+		/// Checked again every second, since the game shows and hides its buttons.
+		/// </summary>
+		private static void PlaceButton(Transform button) {
+			var holder = button.parent;
+			var pets = holder != null ? holder.Find("PetsButton") : null;
+			var equipment = holder != null ? holder.Find("EquipmentButton") : null;
+			if (pets == null || equipment == null) return;
+			var petsRect = pets.GetComponent<RectTransform>();
+			var first = (Vector2)equipment.localPosition;
+			var step = (Vector2)pets.localPosition - first;
+			var length = step.magnitude;
+			if (length < 1f) return;
+			var along = step / length;
+
+			// The game's other buttons, wherever they hang: its siblings here, and Wardrobe.
+			var others = new List<Vector2>();
+			var names = "";
+			for (var i = 0; i < holder.childCount; i++) {
+				var child = holder.GetChild(i);
+				// Wardrobe appears a moment after the others: its place is kept for it from the start.
+				var later = child.name.IndexOf("Wardrobe", StringComparison.OrdinalIgnoreCase) >= 0;
+				if (child == button || child == equipment || (!child.gameObject.activeInHierarchy && !later)) continue;
+				others.Add(child.localPosition);
+				names += child.name + " ";
+			}
+			foreach (var wardrobe in Resources.FindObjectsOfTypeAll<global::UI.WardrobeButton>()) {
+				if (wardrobe == null || !wardrobe.gameObject.scene.IsValid() || !wardrobe.gameObject.activeInHierarchy) continue;
+				if (wardrobe.transform.parent == holder) continue;
+				others.Add(holder.InverseTransformPoint(wardrobe.transform.position));
+				names += "Wardrobe(" + wardrobe.transform.parent.name + ") ";
+			}
+
+			Vector2 target;
+			if (Mathf.Abs(step.y) >= Mathf.Abs(step.x)) {
+				// A column: one step past the last button in it.
+				var last = (Vector2)pets.localPosition;
+				foreach (var other in others) {
+					var offset = other - first;
+					var across = offset - along * Vector2.Dot(offset, along);
+					if (across.magnitude > length * 0.75f) continue;
+					if (Vector2.Dot(offset, along) > Vector2.Dot(last - first, along)) last = other;
+				}
+				target = last + step;
+			} else {
+				// Side by side: underneath, below anything already there.
+				var height = petsRect.rect.height > 1f ? petsRect.rect.height : 40f;
+				target = new Vector2((pets.localPosition.x + first.x) / 2f, Mathf.Min(pets.localPosition.y, first.y) - height - 6f);
+				for (var tries = 0; tries < 4; tries++) {
+					var taken = false;
+					foreach (var other in others)
+						if (Mathf.Abs(other.y - target.y) < height * 0.8f && Mathf.Abs(other.x - target.x) < length) taken = true;
+					if (!taken) break;
+					target.y -= height + 6f;
+				}
+			}
+			if (((Vector2)button.localPosition - target).sqrMagnitude > 0.25f)
+				button.localPosition = new Vector3(target.x, target.y, button.localPosition.z);
+			var where = target + " after " + names;
+			if (where == _placedAt) return;
+			_placedAt = where;
+			IdleLog.Info($"Best in slot button placed at {where}(equipment {first}, pets {(Vector2)pets.localPosition}).");
+		}
 
 		private static void BuildButton() {
 			EquipmentPanelManager manager = null;
@@ -111,18 +180,8 @@ namespace IdlePlus.BestInSlot {
 			for (var i = clone.transform.childCount - 1; i >= 0; i--)
 				Object.DestroyImmediate(clone.transform.GetChild(i).gameObject);
 
-			// Continue the row or column the two buttons make; side by side, go underneath instead.
-			var rect = clone.GetComponent<RectTransform>();
-			var petsRect = pets.GetComponent<RectTransform>();
-			var equipmentRect = equipment.GetComponent<RectTransform>();
-			var step = petsRect.anchoredPosition - equipmentRect.anchoredPosition;
-			if (Mathf.Abs(step.y) >= Mathf.Abs(step.x)) rect.anchoredPosition = petsRect.anchoredPosition + step;
-			else {
-				var height = petsRect.rect.height > 1f ? petsRect.rect.height : 40f;
-				rect.anchoredPosition = new Vector2(
-					(petsRect.anchoredPosition.x + equipmentRect.anchoredPosition.x) / 2f,
-					Mathf.Min(petsRect.anchoredPosition.y, equipmentRect.anchoredPosition.y) - height - 6f);
-			}
+			_placedAt = null;
+			PlaceButton(clone.transform);
 
 			_buttonImage = clone.GetComponent<Image>();
 			if (_buttonImage != null) {
@@ -200,6 +259,15 @@ namespace IdlePlus.BestInSlot {
 			if (_root != null) _root.SetActive(false);
 		}
 
+		/// <summary>Opens the window on a skill's best gear.</summary>
+		internal static void ShowFor(Scripts.Shared.Data.Content.Skills.Skill skill) {
+			Show();
+			_useLoadout = true;
+			_contextChoice = GearMode.Skilling + ":" + skill;
+			_shown = null;
+			Refresh();
+		}
+
 		private static void BuildContexts() {
 			Contexts.Clear();
 			var active = GearAdvisor.ForActiveTask();
@@ -234,11 +302,29 @@ namespace IdlePlus.BestInSlot {
 			Refresh();
 		}
 
+		private static GameObject _guide;
+
+		// Walks the player through putting the best owned set for this skill into a skilling loadout.
+		private static void StartGuide() {
+			var context = Contexts[_contextIndex];
+			if (context.Combat) return;
+			var advice = GearAdvisor.Evaluate(context);
+			if (advice == null) return;
+			var set = new Dictionary<EquipmentSlot, Item>();
+			foreach (var slot in advice.Slots)
+				if (slot.Best != null && slot.Helps && string.IsNullOrEmpty(slot.Label) && slot.Slot != EquipmentSlot.None) set[slot.Slot] = slot.Best;
+			if (set.Count == 0) return;
+			LoadoutGuide.BeginSkilling(set, GearAdvisor.SkillName(context.Skill), TaskDatabase.GetTaskTypeFromSkill(context.Skill));
+			Hide();
+		}
+
 		private static void Refresh() {
 			_nextRefresh = Time.unscaledTime + 1.5f;
 			try {
 				BuildContexts();
 				var context = Contexts[_contextIndex];
+				if (_guide != null && _guide.activeSelf == context.Combat) _guide.SetActive(!context.Combat);
+				ChooseCompared(context);
 				var advice = GearAdvisor.Evaluate(context);
 
 				var label = context.Task != null
@@ -415,7 +501,11 @@ namespace IdlePlus.BestInSlot {
 			var next = MakeButton("Next", panel, ">", () => Step(1));
 			TopLeft(next, 70, -64, 44, 40);
 			_contextLabel = CraftCalculatorPopup.Text("Context", panel, "", 22, TextAlignmentOptions.Left);
-			TopLeft(_contextLabel.rectTransform, 130, -64, 760, 40);
+			TopLeft(_contextLabel.rectTransform, 130, -64, PanelWidth - 20 - 200 - 12 - 200 - 12 - 130, 40);
+			var guide = MakeButton("Guide", panel, "Loadout guide", StartGuide);
+			TopLeft(guide, PanelWidth - 20 - 200 - 12 - 200, -64, 200, 40);
+			guide.GetComponentInChildren<TextMeshProUGUI>().fontSize = 18;
+			_guide = guide.gameObject;
 			_contextLabel.richText = true;
 			_contextLabel.enableWordWrapping = false;
 			_contextLabel.overflowMode = TextOverflowModes.Ellipsis;
@@ -433,7 +523,18 @@ namespace IdlePlus.BestInSlot {
 			_summary.enableWordWrapping = true;
 
 			Heading(panel, "Slot", ColSlot);
-			Heading(panel, "Wearing", ColWorn);
+			var compare = MakeButton("Compare", panel, "Wearing", () => {
+				_useLoadout = !_useLoadout;
+				_shown = null;
+				Refresh();
+			});
+			TopLeft(compare, ColWorn - 6, -172, 300, 28);
+			_compareLabel = compare.GetComponentInChildren<TextMeshProUGUI>();
+			_compareLabel.fontSize = 15;
+			_compareLabel.alignment = TextAlignmentOptions.Left;
+			_compareLabel.margin = new Vector4(6, 0, 6, 0);
+			_compareLabel.enableWordWrapping = false;
+			_compareLabel.overflowMode = TextOverflowModes.Ellipsis;
 			Heading(panel, "Best you own", ColBest);
 			Heading(panel, "Better, at your level", ColUpgrade);
 
@@ -453,6 +554,42 @@ namespace IdlePlus.BestInSlot {
 			foot.rectTransform.offsetMax = new Vector2(-20, 58);
 			foot.enableWordWrapping = true;
 			foot.color = new Color(0.63f, 0.66f, 0.72f, 1f);
+		}
+
+		// The second column compares against what is worn, or against the skill's saved loadout:
+		// the one it auto-equips, else the saved loadout nearest to it.
+		private static bool _useLoadout;
+		private static TextMeshProUGUI _compareLabel;
+
+		private static void ChooseCompared(GearContext context) {
+			KnownLoadouts.Loadout chosen = null;
+			if (!context.Combat && context.Task == null) {
+				var kind = TaskDatabase.GetTaskTypeFromSkill(context.Skill).ToString();
+				if (KnownLoadouts.Assigned.TryGetValue(kind, out var named))
+					foreach (var known in KnownLoadouts.Skilling.Values)
+						if (string.Equals(known.Name, named, StringComparison.OrdinalIgnoreCase) && known.Items.Count > 0) { chosen = known; break; }
+				if (chosen == null) {
+					var plain = GearAdvisor.Evaluate(context);
+					var most = 0;
+					if (plain != null)
+						foreach (var known in KnownLoadouts.Skilling.Values) {
+							var has = 0;
+							foreach (var slot in plain.Slots)
+								if (slot.Best != null && slot.Helps && string.IsNullOrEmpty(slot.Label) && known.Items.Contains(slot.Best.ItemId)) has++;
+							if (has > most) { most = has; chosen = known; }
+						}
+				}
+			}
+			if (_compareLabel != null)
+				_compareLabel.text = chosen == null ? "Wearing"
+					: _useLoadout ? "Loadout: " + chosen.Name + "  <color=#9AA3B2>(click: wearing)</color>"
+					: "Wearing  <color=#9AA3B2>(click: loadout " + chosen.Name + ")</color>";
+			if (chosen == null || !_useLoadout) return;
+			var set = new Dictionary<EquipmentSlot, Item>();
+			foreach (var id in chosen.Items)
+				if (ItemDatabase.ItemList.TryGetValue(id, out var item) && item != null && item.EquipmentSlot != EquipmentSlot.None) set[item.EquipmentSlot] = item;
+			context.Instead = set;
+			context.InsteadName = chosen.Name;
 		}
 
 		private static void Heading(RectTransform panel, string text, float x) {

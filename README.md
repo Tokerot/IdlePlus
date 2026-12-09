@@ -16,16 +16,58 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
 - **Best in slot**: a shield button by the Equipment/Pets buttons. It turns amber when
   you own better gear than you are wearing for the task you are doing. Click it for a
   slot-by-slot list: what you wear, the best you own, and anything better you could get
-  at your level. The arrows show any other skill or combat style. It works from the
-  items' own numbers and only shows information; it never equips anything.
+  at your level. The arrows show any other skill or combat style. **Compare** switches
+  between what you are wearing and the loadout the skill auto-equips. A belt is suggested
+  when the toolbelt upgrade for the skill is bought, so tools work from the inventory. It
+  works from the items' own numbers and only shows information; it never equips anything.
+- **Best loadouts for skills**: a button on the game's Loadouts popup (above the gear
+  slots). One row per skill: your best gear for it, which of your loadouts already holds
+  it or comes closest, and which loadout the skill auto-equips. **Guide** outlines what to
+  click to make the loadout and set it for the skill. A **Search loadouts** box on the same
+  popup filters the loadout list by name or by the gear inside, and the item tiles by name.
+- **Best loadouts**: a button on the game's Combat loadouts popup. It works out, with the
+  game's own damage estimate, which gear is best against every enemy, clan boss and Arcane
+  Tower floor, and groups them into the fewest loadouts. A switch shows the best from the
+  gear you own or from every item your levels allow. Results are kept per character and only
+  rechecked for what changed. Loadouts live on the game's server, so the mod never makes or
+  assigns one. Instead **Build** and **Assign** outline each thing to click in the game's own
+  screens: the wrong slots in red, the right item in green, then the area tab, tower floor
+  group and enemy to assign it to. Every click is yours. Event enemies, and Kronos at each
+  weakness he can have, are listed apart since the game has no loadout setting for them.
+  Typing in the popup's name box filters your loadouts by name or by the gear in them.
+- **Remembered loadouts**: the game only loads your loadouts and auto-equip settings when
+  you open them. The mod keeps the last it saw per character, so the windows above and the
+  sell warning work straight after launch. It never asks the server for them itself.
+- **Planner**: a window opened from Settings > Idle Plus. It shows what the Arcane Tower's
+  loot and boss chests are worth at market prices, what the upgrades you lack cost (and what
+  you are short of), and a suggested raid bag: the tools already in your bag are kept and
+  the other places filled from your best loadouts. The raid bag is the one thing it can
+  save for you, because the game keeps it in a file on your computer. A **Tallies** tab
+  counts, from the day the mod first saw the character, gold earned and spent, enemies
+  killed with the game open, and boss, raid and tower clears.
+- **Item tooltips**: where an item comes from (tasks, enemies, raids, clan bosses, the
+  tower, quests), a note when the game's shop pays more than the best buy order, and the
+  shop price with your upgrades. Hold **Shift** to see the shop value, market value and
+  ritual power of the whole stack.
+- **Sell warning**: a warning on the sell screen when you are about to sell the last of an
+  item that one of your loadouts uses.
+- **Pets**: the pet info window shows the pet's picture, name and level and lays the game's
+  figures out as a table with per day and per item rates. The plundering pet's task list
+  shows the chance of success beside each task.
+- **Small touches**: a setting for the "!" bubble on the Quests button (as the game shows
+  it, only when a reward can be claimed, never); the items you looked up last listed under
+  the empty search box on the player market; your ritual power beside the key counter in
+  combat.
 - **Find profitable skill**: a button next to "Train skill" on the task queue. It ranks
   skilling tasks by profit at the public market prices, in three lists: tasks you can do
   now in skills still under the level cap, tasks you can do now in any skill, and the best
   in the game with every level and the best gear. Gold per hour belongs to the game's
   premium task stats, so hourly figures only show if you have premium; without it the
   lists go by profit per action. It only shows information.
-- **Bird Watching**: a just-for-fun skill that gains experience while you are idle. It
-  exists only on your computer and has no effect on the real game.
+- **Bird Watching**: a just-for-fun skill that gains experience while you are idle. On its
+  page the pets you own waddle in, watch the sky and wander off, and a bird flies over now
+  and then: click it for an extra sighting. It exists only on your computer and has no
+  effect on the real game.
 - **Craft calculator**: a `$` button on crafting task cards. Enter how many you want and
   it compares buying the finished item with crafting it, using live market listings,
   what you own, and your upgrades and boosts (ingredient savings, double loot and so on).
@@ -38,8 +80,9 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
 - **Market opportunities**: a button at the top of the player market that lists items
   currently for sale below what the game's shop pays for them (your own shop price,
   upgrades included), with the profit and a button that opens a filled-in buy offer.
-- **Inventory columns**: choose how many columns the inventory has (4 to 16) with `-`
-  and `+` on the inventory management screen. Slots and labels rescale to fit.
+- **Inventory columns**: on the inventory management screen, switch between **auto width**
+  (as many columns as fit the window, 8 or more) and a **set width** you choose with `-`
+  and `+`. It replaces the game's own "Keep 8 slots per row". Slots and labels rescale to fit.
 - **Collapsible sidebar**: a small arrow next to "Account" shrinks the left sidebar to
   a strip of icons and gives the page the freed width.
 - **Webhooks**: post boss and raid loot (with who was there), clan activity, clan events,
@@ -82,9 +125,9 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
   `smithing_bronze.jpg`, or by position: `cooking_tab2.jpg`). The **Skill Wallpapers** pack on
   the releases page has a drawn landscape for all 27 screens and 41 tabs; the scripts that
   draw it are in `tools/wallpapers`.
-- **Transparency sliders**: two sliders in the game's own Graphics settings (General tab) set how
-  solid task cards and the other panels on a page are, so more of a wallpaper shows through.
-  Text, pictures, buttons and progress bars stay fully visible.
+- **Transparency sliders**: three sliders in the game's own Graphics settings (General tab) set how
+  solid task cards, the other panels on a page, and the item and experience notices are, so more
+  of a wallpaper shows through. Text, pictures, buttons and progress bars stay fully visible.
 - **Colour themes**: recolour the interface with presets or a colour wheel (also reachable
   from the Graphics settings),
   including the picture buttons beside the inventory.

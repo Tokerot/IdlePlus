@@ -20,10 +20,13 @@ namespace IdlePlus.BestInSlot {
 		public Skill Skill;          // skilling only
 		public JobTask Task;         // the running task, when judging for it
 		public string TaskName;
+		// Judge against this gear (a saved loadout) in place of what is worn.
+		public Dictionary<EquipmentSlot, Item> Instead;
+		public string InsteadName;
 
 		public bool Combat => Mode != GearMode.Skilling;
 
-		public string Key => Mode + ":" + Skill + ":" + (Task != null ? Task.TaskId : -1);
+		public string Key => Mode + ":" + Skill + ":" + (Task != null ? Task.TaskId : -1) + ":" + (Instead != null ? InsteadName + Instead.Count : "");
 	}
 
 	public class SlotAdvice {
@@ -32,6 +35,7 @@ namespace IdlePlus.BestInSlot {
 		public Item Current;
 		public string CurrentNote;
 		public Item Best;            // best you own; same as Current when nothing better
+		public bool Helps;           // Best does something for this skill or style (not just left on)
 		public bool Swap;
 		public string SwapNote;
 		public Item Upgrade;         // better still, not owned (or not enchanted yet)
@@ -61,7 +65,7 @@ namespace IdlePlus.BestInSlot {
 	/// boosts of capes and enchantments and the weapon's bonus against the
 	/// monster being fought. Defence only decides between equal choices.
 	/// </summary>
-	public static class GearAdvisor {
+	public static partial class GearAdvisor {
 
 		public static readonly EquipmentSlot[] Slots = {
 			EquipmentSlot.Head, EquipmentSlot.Cape, EquipmentSlot.Amulet, EquipmentSlot.Body, EquipmentSlot.Legs,
@@ -137,7 +141,7 @@ namespace IdlePlus.BestInSlot {
 			return context;
 		}
 
-		private static string EnemyName(JobTask enemy) {
+		internal static string EnemyName(JobTask enemy) {
 			var key = enemy.Name;
 			if (string.IsNullOrEmpty(key)) return null;
 			try {
@@ -250,6 +254,57 @@ namespace IdlePlus.BestInSlot {
 		/// A guardian's tool: no speed of its own, but an extra effect for its skill. Worth holding
 		/// when a toolbelt already uses the normal tool from the inventory.
 		/// </summary>
+		// The belts that use tools from the inventory: every belt does.
+		private static bool IsToolbelt(Item item) {
+			if (item == null || item.EquipmentSlot != EquipmentSlot.Belt) return false;
+			return true; // any belt carries the tools, once the upgrade is bought
+		}
+
+		private static bool _saidToolbelt;
+
+		// The skills each step of the toolbelt upgrade adds, in the order the steps are bought.
+		private static List<List<Skill>> ToolbeltSteps() {
+			var steps = new List<List<Skill>>();
+			try {
+				var table = ToolbeltHandler.TOOLBELT_SKILLS;
+				if (table == null) return steps;
+				var keys = new List<int>();
+				foreach (var pair in table) keys.Add(pair.Key);
+				keys.Sort();
+				foreach (var key in keys) {
+					var skills = new List<Skill>();
+					var listed = table[key];
+					for (var i = 0; listed != null && i < listed.Length; i++) skills.Add(listed[i]);
+					steps.Add(skills);
+				}
+			} catch { /* none known */ }
+			return steps;
+		}
+
+		private static bool IsToolbeltSkill(Skill skill) {
+			foreach (var step in ToolbeltSteps()) if (step.Contains(skill)) return true;
+			return false;
+		}
+
+		// Whether the toolbelt upgrade bought so far covers this skill.
+		private static bool ToolbeltCovers(Skill skill) {
+			try {
+				var manager = Upgrades.UpgradeManager.Instance;
+				var type = IdleMMOServer.Scripts.Shared.Upgrades.UpgradeType.upgrade_toolbelt;
+				var bought = manager != null && manager.IsUnlocked(type) ? Math.Max(1, manager.GetNextTier(type)) : 0;
+				var steps = ToolbeltSteps();
+				if (!_saidToolbelt) {
+					_saidToolbelt = true;
+					var text = new System.Text.StringBuilder();
+					for (var i = 0; i < steps.Count; i++) text.Append(i > 0 ? "; " : "").Append(i + 1).Append(": ").Append(string.Join(",", steps[i]));
+					global::IdlePlus.Utilities.IdleLog.Info($"Toolbelt: {bought} of {steps.Count} steps bought. Steps: {text}");
+				}
+				for (var i = 0; i < steps.Count && i < bought; i++)
+					if (steps[i].Contains(skill)) return true;
+			} catch { /* treated as not covered */ }
+			return false;
+		}
+
 		private static bool IsGuardianTool(Item item) =>
 			item != null && item.IsTool && item.Name != null && item.Name.StartsWith("guardians_");
 
@@ -467,12 +522,18 @@ namespace IdlePlus.BestInSlot {
 				owned[slot] = new List<Item>();
 				try {
 					if (!data.Equipment.TryGetItemInEquipmentSlot(slot, out var worn) || worn == null) continue;
-					current[slot] = worn;
+					if (context.Instead == null) current[slot] = worn;
 					owned[slot].Add(worn);
 					ownedIds.Add(worn.ItemId);
 				} catch { /* slot not in use */ }
 			}
-			var hasPetSlot = current.ContainsKey(EquipmentSlot.Pet);
+			var hasPetSlot = owned[EquipmentSlot.Pet].Count > 0;
+			if (context.Instead != null)
+				foreach (var pair in context.Instead)
+					if (pair.Value != null && owned.ContainsKey(pair.Key)) {
+						current[pair.Key] = pair.Value;
+						if (ownedIds.Add(pair.Value.ItemId)) owned[pair.Key].Add(pair.Value);
+					}
 			var bag = data.Inventory.InventoryItems;
 			if (bag != null)
 				for (var i = 0; i < bag.Length; i++) {
@@ -488,10 +549,26 @@ namespace IdlePlus.BestInSlot {
 			// A toolbelt uses the tools in the inventory by itself.
 			var toolbelt = 0f;
 			Item beltTool = null;
+			Item beltItem = null;           // the toolbelt the set needs, when the belt does the work
+			var beltNotBought = false;      // a toolbelt is owned, but not the upgrade for this skill
+			var wornBeltWorks = false;
 			if (!context.Combat) {
 				var beltWorks = false;
 				try { beltWorks = ToolbeltHandler.CanApplyToolbeltToCurrentTask(context.Skill); }
 				catch { beltWorks = false; }
+				wornBeltWorks = beltWorks;
+				// The belt need not be worn now: owning one, with the upgrade for this skill, is enough
+				// for the set to use it.
+				current.TryGetValue(EquipmentSlot.Belt, out var wornBelt);
+				var wornIsToolbelt = IsToolbelt(wornBelt);
+				Item ownedBelt = wornIsToolbelt ? wornBelt : null;
+				if (ownedBelt == null)
+					foreach (var belt in owned[EquipmentSlot.Belt])
+						if (IsToolbelt(belt) && (ownedBelt == null || belt.BaseValue > ownedBelt.BaseValue)) ownedBelt = belt;
+				if ((!wornIsToolbelt || context.Instead != null) && ownedBelt != null) beltWorks = ToolbeltCovers(context.Skill);
+				if (context.Instead != null) wornBeltWorks = wornIsToolbelt && beltWorks;
+				if (beltWorks) beltItem = ownedBelt;
+				else if (ownedBelt != null && IsToolbeltSkill(context.Skill)) beltNotBought = true;
 				if (beltWorks) {
 					try { toolbelt = ToolbeltHandler.GetBoostPercentageFromToolbelt(context.Skill, null); }
 					catch { toolbelt = 0f; }
@@ -516,7 +593,7 @@ namespace IdlePlus.BestInSlot {
 
 			var wornGives = new Dictionary<EquipmentSlot, Gives>();
 			foreach (var pair in current) wornGives[pair.Key] = Of(run, pair.Value, false);
-			var wornValue = Value(run, wornGives, toolbelt);
+			var wornValue = Value(run, wornGives, wornBeltWorks ? toolbelt : 0f);
 
 			// The best set from what is owned, starting from what is worn so equal choices stay put.
 			var best = new Dictionary<EquipmentSlot, Item>(current);
@@ -532,6 +609,10 @@ namespace IdlePlus.BestInSlot {
 					PickSlot(run, slot, owned[slot], best, bestGives, toolbelt);
 				}
 			}
+			if (beltItem != null) {
+				best[EquipmentSlot.Belt] = beltItem;
+				bestGives[EquipmentSlot.Belt] = Of(run, beltItem, false);
+			}
 			var bestValue = Value(run, bestGives, toolbelt);
 
 			var advice = new GearAdvice { Context = context };
@@ -540,6 +621,10 @@ namespace IdlePlus.BestInSlot {
 				current.TryGetValue(slot, out var worn);
 				best.TryGetValue(slot, out var pick);
 				var entry = new SlotAdvice { Slot = slot, Current = worn, Best = pick };
+				if (pick != null && bestGives.ContainsKey(slot)) {
+					var does = bestGives[slot];
+					entry.Helps = context.Combat || does.Pct > 0f || does.Special > 0f || (slot == EquipmentSlot.Belt && beltItem != null);
+				}
 				entry.Swap = (worn != null ? worn.ItemId : -1) != (pick != null ? pick.ItemId : -1);
 
 				if (entry.Swap) {
@@ -551,6 +636,15 @@ namespace IdlePlus.BestInSlot {
 						? "+" + Pct(wornGives[slot].Pct) + " on top of your toolbelt's tool"
 						: "Its extra effect, on top of your toolbelt's tool";
 				}
+
+				// The belt is part of the set whenever it is what makes the tools work.
+				if (slot == EquipmentSlot.Belt && beltItem != null) {
+					var what = beltTool != null ? "your " + ItemName(beltTool) : "your tools";
+					if (entry.Swap) entry.SwapNote = "Needed: it makes " + what + " work from the inventory";
+					else entry.CurrentNote = "Needed: it makes " + what + " work from the inventory";
+				}
+				if (slot == EquipmentSlot.RightHand && beltNotBought && pick != null && pick.IsTool && !entry.Swap && entry.CurrentNote == null)
+					entry.CurrentNote = "Held: the toolbelt upgrade for " + SkillName(context.Skill) + " isn't bought";
 
 				// The tool the belt uses from the inventory gets a line of its own under the hand;
 				// a better normal tool is then that line's upgrade, not the hand's.
@@ -782,7 +876,7 @@ namespace IdlePlus.BestInSlot {
 		private static string Summary(GearContext context, double worn, double best, GearAdvice advice) {
 			string text;
 			if (!context.Combat) {
-				text = "What you wear gives <b>+" + Pct((float)worn) + "</b> to " + SkillName(context.Skill) + ".";
+				text = (context.Instead != null ? "Your loadout <b>" + context.InsteadName + "</b>" : "What you wear") + " gives <b>+" + Pct((float)worn) + "</b> to " + SkillName(context.Skill) + ".";
 				if (advice.Swaps > 0)
 					text += " With the best gear you own it would be <b><color=#F5C04A>+" + Pct((float)best) + "</color></b>.";
 				else text += " <color=#7CD992>That is the best you own.</color>";

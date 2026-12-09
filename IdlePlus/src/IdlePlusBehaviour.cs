@@ -59,6 +59,12 @@ namespace IdlePlus {
 			global::IdlePlus.BirdWatching.BirdWatchingPage.Tick();
 			global::IdlePlus.BirdWatching.BirdWatchingExtras.Tick();
 			global::IdlePlus.BestInSlot.BestInSlotWindow.Tick();
+			global::IdlePlus.BestInSlot.LoadoutWindow.Tick();
+			global::IdlePlus.BestInSlot.KnownLoadouts.Tick();
+			global::IdlePlus.Planner.PlannerWindow.Tick();
+			global::IdlePlus.Patches.Inventory.ItemInsight.Tick();
+			global::IdlePlus.Patches.UI.SmallTouches.Tick();
+			global::IdlePlus.Patches.Inventory.InventoryColumns.Tick();
 			global::IdlePlus.Profit.ProfitFinder.Tick();
 			global::IdlePlus.Unity.PopupStyle.Tick();
 			

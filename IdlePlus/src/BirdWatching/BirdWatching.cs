@@ -133,6 +133,13 @@ namespace IdlePlus.BirdWatching {
 			return true;
 		}
 
+		/// <summary>A bird flying over the page was clicked: one more sighting.</summary>
+		public static void Clicked() {
+			if (!Loaded) return;
+			Spot();
+			if (LastSighting != null) LastSighting = "Caught in flight: " + LastSighting;
+		}
+
 		private static void Spot() {
 			var level = Level;
 			var total = 0;
