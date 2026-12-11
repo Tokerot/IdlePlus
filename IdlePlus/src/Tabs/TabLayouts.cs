@@ -11,8 +11,10 @@ namespace IdlePlus.Tabs {
 	public static class TabLayouts {
 
 		public const string Tabs = "tabs";
-		public static readonly string[] Ids = { Tabs, "columns", "rows", "grid", "main" };
-		public static readonly string[] Names = { "Tabs (one at a time)", "Side by side", "Stacked", "Grid", "One large + rest" };
+		/// <summary>Ordinary separate windows that the mod never moves. What a new install starts with.</summary>
+		public const string Free = "free";
+		public static readonly string[] Ids = { Free, Tabs, "columns", "rows", "grid", "main" };
+		public static readonly string[] Names = { "Normal windows", "Tabs (one at a time)", "Side by side", "Stacked", "Grid", "One large + rest" };
 
 		public static string NameOf(string id) {
 			var index = Array.IndexOf(Ids, id);

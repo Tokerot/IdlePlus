@@ -88,11 +88,53 @@ namespace IdlePlus.Patches.UI {
 		private static long _ritualShown = -1;
 		private static float _nextCounters;
 
+		private static HashSet<string> _spirits;
+
+		// Ritual power only matters while fighting a spirit summoned by an invocation ritual.
+		private static bool InvocationFight() {
+			try {
+				var fights = global::Combat.CombatStateManager.Instance;
+				var enemy = fights != null && fights.IsInCombat ? fights.ActiveTask : null;
+				if (enemy == null) return false;
+				if (enemy.Skill == global::Scripts.Shared.Data.Content.Skills.Skill.Invocation) return true;
+				Spirits();
+				return _spirits != null && !string.IsNullOrEmpty(enemy.Name) && _spirits.Contains(enemy.Name);
+			} catch { return false; }
+		}
+
+		// The names of every spirit a ritual can summon, from the game's own task list.
+		private static void Spirits() {
+			if (_spirits != null && _spirits.Count > 0) return;
+			var tasks = global::Databases.TaskDatabase.Tasks;
+			if (tasks == null) return;
+			var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			var enemies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+			foreach (var byType in tasks) {
+				if (byType.Value == null) continue;
+				foreach (var entry in byType.Value) {
+					var task = entry.Value;
+					if (task == null) continue;
+					if (task.EnemyHealth > 0 && !string.IsNullOrEmpty(task.Name)) enemies.Add(task.Name);
+					var data = task.InvocationData;
+					var spirits = data != null && data.SpiritsData != null ? data.SpiritsData.Spirits : null;
+					if (spirits == null) continue;
+					foreach (var spirit in spirits)
+						if (spirit != null && !string.IsNullOrEmpty(spirit.Name)) names.Add(spirit.Name);
+				}
+			}
+			_spirits = names;
+			if (names.Count == 0) return;
+			var matched = 0;
+			foreach (var name in names) if (enemies.Contains(name)) matched++;
+			IdleLog.Info("Ritual power counter: " + names.Count + " invocation spirits known, " + matched + " match an enemy by name.");
+		}
+
 		private static void RitualPower() {
 			if (!ModSettings.Features.RitualPowerInCombat.Value) {
 				if (_ritual != null && _ritual.activeSelf) _ritual.SetActive(false);
 				return;
 			}
+			try { Spirits(); } catch { /* the task list is not loaded yet */ }
 			if (_counters == null) {
 				if (Time.unscaledTime < _nextCounters) return;
 				_nextCounters = Time.unscaledTime + 3f;
@@ -118,7 +160,7 @@ namespace IdlePlus.Patches.UI {
 			var data = PlayerData.Instance;
 			var coffer = data != null && data.Invocation != null ? data.Invocation.Coffer : null;
 			var power = coffer != null ? coffer.RitualPower : 0;
-			var show = power > 0;
+			var show = power > 0 && InvocationFight();
 			if (_ritual.activeSelf != show) _ritual.SetActive(show);
 			if (!show || power == _ritualShown) return;
 			_ritualShown = power;

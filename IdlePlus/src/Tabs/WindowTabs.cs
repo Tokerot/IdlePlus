@@ -73,7 +73,7 @@ namespace IdlePlus.Tabs {
 		// What all windows agree on.
 		private static List<Window> _windows = new List<Window>();
 		private static int _active;
-		private static string _layout = TabLayouts.Tabs;
+		private static string _layout = TabLayouts.Free;
 		private static string _savedRect = "";
 
 		private static GameObject _root, _menu;
@@ -230,7 +230,7 @@ namespace IdlePlus.Tabs {
 
 		private static void ReadState() {
 			_active = 0;
-			_layout = TabLayouts.Tabs;
+			_layout = TabLayouts.Free;
 			_savedRect = "";
 			var text = SharedFiles.ReadAllText(StateFile);
 			if (string.IsNullOrEmpty(text)) return;
@@ -272,7 +272,7 @@ namespace IdlePlus.Tabs {
 
 		// Only the current window keeps its taskbar button.
 		private static void UpdateTaskbar(IntPtr handle, bool several) {
-			var hide = several && _active != Me && ModSettings.Features.AccountTabsOneTaskbarButton.Value;
+			var hide = several && _active != Me && _layout != TabLayouts.Free && ModSettings.Features.AccountTabsOneTaskbarButton.Value;
 			if (hide) {
 				// Windows puts the button back now and then (after a restore...), so repeat it.
 				if (_taskbarHidden && Time.unscaledTime < _nextTaskbarRepeat) return;
@@ -350,7 +350,18 @@ namespace IdlePlus.Tabs {
 				// A maximised window can't be placed in a cell.
 			}
 
-			if (layout == TabLayouts.Tabs) {
+			if (layout == TabLayouts.Free) {
+				// Normal windows: coming from tabs they all sit on one spot, so step them apart once.
+				if (_layout == TabLayouts.Tabs && !Win32.IsZoomed(handle) && Win32.TryGetRect(handle, out var from)) {
+					var step = 0;
+					foreach (var window in _windows) {
+						if (window.Pid == Me || !Win32.IsWindow(window.Handle)) continue;
+						step += 40;
+						if (Win32.IsIconic(window.Handle) || Win32.IsZoomed(window.Handle)) Win32.ShowWindow(window.Handle, Win32.SW_SHOWNOACTIVATE);
+						Win32.Place(window.Handle, new Win32.RECT { Left = from.Left + step, Top = from.Top + step, Right = from.Right + step, Bottom = from.Bottom + step });
+					}
+				}
+			} else if (layout == TabLayouts.Tabs) {
 				// Put this window back where the tabs were; the others follow it by themselves.
 				var parts = (saved ?? "").Split(',');
 				if (parts.Length == 5 && parts[4] == "1") {
@@ -540,7 +551,7 @@ namespace IdlePlus.Tabs {
 
 			// Put every window in its final place the moment it shows up, so they are already
 			// arranged while they load, rather than all moving at the end.
-			if (_restoreLayout != TabLayouts.Tabs && _windows.Count != _restorePlaced) {
+			if (_restoreLayout != TabLayouts.Tabs && _restoreLayout != TabLayouts.Free && _windows.Count != _restorePlaced) {
 				_restorePlaced = _windows.Count;
 				try { ApplyLayout(_restoreLayout, _restoreCount); }
 				catch (Exception e) { IdleLog.Error("Account tabs: couldn't place a game window.", e); }
@@ -554,7 +565,7 @@ namespace IdlePlus.Tabs {
 				var layout = _restoreLayout;
 				_restoreCount = 0;
 				_restoreApplyAt = -1f;
-				if (layout != TabLayouts.Tabs && _windows.Count >= 2) {
+				if (layout != TabLayouts.Tabs && layout != TabLayouts.Free && _windows.Count >= 2) {
 					try { ApplyLayout(layout); }
 					catch (Exception e) { IdleLog.Error("Account tabs: couldn't restore the layout.", e); }
 					_settleLayout = layout;
