@@ -19,7 +19,7 @@ namespace IdlePlus.Settings {
 
 		public static readonly SettingCategory FeaturesCategory = SettingCategory.Create("Features",
 			Features.CraftCalculator, Features.MarketOpportunities, Features.QueueTimeEstimate, Features.TotalWealth,
-			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen, Features.BirdWatching, Features.Planner, Features.ItemInsight, Features.QuestBadge, Features.RitualPowerInCombat, Features.MarketRecents, Features.PetInsight, Features.BestLoadouts, Features.BestInSlot, Features.ProfitFinder,
+			Features.TotalWealthVendorValue, Features.XpHistory, Features.AccountTabs, Features.AccountTabsOneTaskbarButton, Features.AccountTabsReopen, Features.BirdWatching, Features.Planner, Features.ItemInsight, Features.WikiMode, Features.PriceChart, Features.OfferMarks, Features.BoostInfo, Features.ChatTimes, Features.TwelveHourClock, Features.TopBar, Features.TodoList, Features.QuestBadge, Features.RitualPowerInCombat, Features.MarketRecents, Features.PetInsight, Features.BestLoadouts, Features.BestInSlot, Features.ProfitFinder,
 			Features.CheckForUpdates);
 
 		public static class Features {
@@ -95,6 +95,55 @@ namespace IdlePlus.Settings {
 				"The \"!\" bubble on the Quests button.",
 				0,
 				"As the game shows it", "Only when a reward can be claimed", "Never"
+			);
+
+			public static readonly ToggleSetting BoostInfo = ToggleSetting.Create(
+				"feature_boostInfo",
+				"Boost info (premium only): an 'i' on skilling tasks showing where the task's boosts come from, as remembered from the last time it ran.",
+				true
+			);
+
+			public static readonly ToggleSetting TwelveHourClock = ToggleSetting.Create(
+				"feature_twelveHourClock",
+				"Times: use the 12-hour clock (2:32 PM) instead of the 24-hour clock (14:32) wherever the mod shows a time.",
+				false
+			);
+
+			public static readonly ToggleSetting ChatTimes = ToggleSetting.Create(
+				"feature_chatTimes",
+				"Chat: show the time each message was sent, in your own time zone.",
+				true
+			);
+
+			public static readonly ToggleSetting OfferMarks = ToggleSetting.Create(
+				"feature_offerMarks",
+				"Market offers: mark each of your offers as the best price, or show the price that now beats it.",
+				true
+			);
+
+			public static readonly ToggleSetting PriceChart = ToggleSetting.Create(
+				"feature_priceChart",
+				"Price history: middle click an item and pick Price history for a chart of its market price over a day, a week, a month or a year, and to set a price alert on it.",
+				true
+			);
+
+			public static readonly ToggleSetting TopBar = ToggleSetting.Create(
+				"feature_topBar",
+				"Top bar: a thin bar above the game for the account tabs, the to-do list and shortcuts to Idle Plus windows. The game's screen moves down to make room.",
+				true
+			);
+
+			public static readonly ToggleSetting TodoList = ToggleSetting.Create(
+				"feature_todoList",
+				"To-do list: a small movable list of notes and items you want. Items tick themselves; ones with a price make a shopping list. Shift + middle click an item to add it.",
+				true
+			);
+
+			public static readonly DropdownSetting WikiMode = DropdownSetting.Create(
+				"feature_wikiMode",
+				"Wiki (middle click on an item, enemy, task or skill; or the Wiki button): how a page is shown. The full page is the real wiki, calculators included.",
+				0,
+				"Simple text", "Full wiki page", "Off"
 			);
 
 			public static readonly ToggleSetting PetInsight = ToggleSetting.Create(

@@ -106,6 +106,13 @@
         <Reference Include="System.Xml"/>
         <Reference Include="System.Net.Http"/>
         <Reference Include="System.IO.Compression"/>
+        <Reference Include="System.Drawing"/>
+        <Reference Include="Microsoft.Web.WebView2.Core">
+          <HintPath>..\libs\webview2\Microsoft.Web.WebView2.Core.dll</HintPath>
+          <Private>false</Private>
+        </Reference>
+        <EmbeddedResource Include="..\libs\webview2\Microsoft.Web.WebView2.Core.dll" LogicalName="IdlePlus.WebView2.Core.dll" Link="webview2\Core.dll"/>
+        <EmbeddedResource Include="..\libs\webview2\WebView2Loader.dll" LogicalName="IdlePlus.WebView2.Loader.dll" Link="webview2\Loader.dll"/>
         <Reference Include="Unity.TextMeshPro">
           <HintPath>..\libs\interop\Unity.TextMeshPro.dll</HintPath>
         </Reference>

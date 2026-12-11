@@ -94,6 +94,7 @@ namespace IdlePlus.Settings.Unity {
 				global::IdlePlus.Theme.ThemePicker.AddOpenButton(transform);
 				global::IdlePlus.TexturePack.TexturePackWindow.AddOpenButton(transform);
 				global::IdlePlus.Planner.PlannerWindow.AddOpenButton(transform);
+				global::IdlePlus.Wiki.WikiWindow.AddOpenButton(transform);
 			} catch (Exception e) {
 				IdleLog.Error("Failed to add the colour wheel button.", e);
 			}

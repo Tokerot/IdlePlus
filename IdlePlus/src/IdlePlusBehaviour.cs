@@ -62,6 +62,16 @@ namespace IdlePlus {
 			global::IdlePlus.BestInSlot.LoadoutWindow.Tick();
 			global::IdlePlus.BestInSlot.KnownLoadouts.Tick();
 			global::IdlePlus.Planner.PlannerWindow.Tick();
+			global::IdlePlus.Wiki.WikiWindow.Tick();
+			global::IdlePlus.Market.PriceChart.Tick();
+			global::IdlePlus.Market.Watchlist.Tick();
+			global::IdlePlus.Patches.UI.NoticeHistory.Tick();
+			global::IdlePlus.Records.TradeLog.Tick();
+			global::IdlePlus.Records.TaskBoosts.Tick();
+			global::IdlePlus.Market.OfferMarks.Tick();
+			global::IdlePlus.Clan.ClanExperience.Tick();
+			global::IdlePlus.TopBar.TopBar.Tick();
+			global::IdlePlus.Todo.TodoList.Tick();
 			global::IdlePlus.Patches.Inventory.ItemInsight.Tick();
 			global::IdlePlus.Patches.UI.SmallTouches.Tick();
 			global::IdlePlus.Patches.Inventory.InventoryColumns.Tick();

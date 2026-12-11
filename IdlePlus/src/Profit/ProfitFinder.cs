@@ -1187,7 +1187,23 @@ namespace IdlePlus.Profit {
 			else if (entry.CanMake < 0) note = "<color=" + Dim + ">None needed</color>";
 			else if (entry.CanMake == 0) note = "<color=" + Warn + ">Need to buy</color>";
 			else note = "<color=" + Good + ">Enough for " + entry.CanMake.ToString("N0", CultureInfo.InvariantCulture) + "</color>";
-			Cell(row, ColNote, PanelWidth - ColNote - 16, note);
+			Cell(row, ColNote, PanelWidth - ColNote - 16 - 76, note);
+
+			// Puts the task's materials on the to-do list, at the prices worked out here.
+			var detail = best ? entry.DetailBest : entry.Detail;
+			if (detail == null || detail.Lines.Count == 0 || !global::IdlePlus.Todo.TodoList.Enabled) return;
+			var actions = Math.Max(1, Math.Min(1000, entry.Holds));
+			var add = MakeButton("AddToList", row, "+ List", () => {
+				foreach (var line in detail.Lines) {
+					if (line.Item == null || line.Amount <= 0) continue;
+					global::IdlePlus.Todo.TodoList.AddTotal(line.Item, (long)Math.Ceiling(line.Amount * actions), line.Each > 0 ? (long)Math.Ceiling(line.Each) : 0);
+				}
+			});
+			add.anchorMin = add.anchorMax = add.pivot = new Vector2(1, 0.5f);
+			add.anchoredPosition = new Vector2(-12, 0);
+			add.sizeDelta = new Vector2(70, 30);
+			var addText = add.GetComponentInChildren<TextMeshProUGUI>(true);
+			if (addText != null) addText.fontSize = 15;
 		}
 
 		private static void Cell(RectTransform row, float x, float width, string text) {

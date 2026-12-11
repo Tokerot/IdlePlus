@@ -38,7 +38,7 @@ namespace IdlePlus.Planner {
 		private static TextMeshProUGUI _body, _page, _note;
 		private static GameObject _saveBag;
 		private static readonly List<TextMeshProUGUI> TabLabels = new List<TextMeshProUGUI>();
-		private static readonly string[] Tabs = { "Tower loot", "Upgrades", "Raid bag", "Tallies" };
+		private static readonly string[] Tabs = { "Tower loot", "Upgrades", "Raid bag", "Tallies", "Drop history", "Unlocks", "Notices", "Trades" };
 		private static readonly List<string> Lines = new List<string>();
 		private static int _tab, _pageIndex;
 		private static List<int> _bag;
@@ -118,7 +118,11 @@ namespace IdlePlus.Planner {
 				if (_tab == 0) note = Tower();
 				else if (_tab == 1) note = Upgrades();
 				else if (_tab == 2) note = RaidBag();
-				else note = global::IdlePlus.Patches.UI.Tallies.Page(Lines);
+				else if (_tab == 3) note = global::IdlePlus.Patches.UI.Tallies.Page(Lines);
+				else if (_tab == 4) note = global::IdlePlus.Records.DropLog.Page(Lines);
+				else if (_tab == 5) note = SkillUnlocks.Page(Lines);
+				else if (_tab == 6) note = global::IdlePlus.Patches.UI.NoticeHistory.Page(Lines);
+				else note = global::IdlePlus.Records.TradeLog.Page(Lines);
 			} catch (Exception e) {
 				Lines.Add($"<color={Warn}>This page could not be worked out. The reason is in the log.</color>");
 				IdleLog.Error($"Planner: the '{Tabs[_tab]}' page failed.", e);
@@ -563,7 +567,9 @@ namespace IdlePlus.Planner {
 			for (var i = 0; i < Tabs.Length; i++) {
 				var index = i;
 				var tab = LoadoutWindow.MakeButton("Tab" + i, panel, Tabs[i], () => Pick(index));
-				LoadoutWindow.TopLeft(tab, 24 + i * 168, -68, 160, 40);
+				LoadoutWindow.TopLeft(tab, 24 + i * 106, -68, 102, 40);
+				var tabText = tab.GetComponentInChildren<TextMeshProUGUI>(true);
+				if (tabText != null) tabText.fontSize = 14;
 				TabLabels.Add(tab.GetComponentInChildren<TextMeshProUGUI>(true));
 			}
 			var previous = LoadoutWindow.MakeButton("Previous", panel, "<", () => Step(-1));
@@ -577,7 +583,7 @@ namespace IdlePlus.Planner {
 			Arrows.Add(next.gameObject);
 
 			var save = LoadoutWindow.MakeButton("SaveBag", panel, "Save as my raid bag", SaveBag);
-			LoadoutWindow.TopLeft(save, 24 + Tabs.Length * 192 + 12, -68, 250, 40);
+			LoadoutWindow.TopLeft(save, 24 + Tabs.Length * 106 + 4, -68, 230, 40);
 			_saveBag = save.gameObject;
 			_saveBag.SetActive(false);
 

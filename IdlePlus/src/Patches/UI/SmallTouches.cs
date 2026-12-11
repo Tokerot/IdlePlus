@@ -27,7 +27,8 @@ namespace IdlePlus.Patches.UI {
 			try { Recents(); } catch (Exception e) { Once("recents", e); }
 			try { PetInsight.Tick(); } catch (Exception e) { Once("pets", e); }
 			try { RitualPower(); } catch (Exception e) { Once("ritual", e); }
-			try { Tallies.Tick(); } catch (Exception e) { Once("tallies", e); }
+			try { Tallies.Tick();
+			try { global::IdlePlus.Records.DropLog.Tick(); } catch (System.Exception e) { Once("drop history", e); } } catch (Exception e) { Once("tallies", e); }
 		}
 
 		private static readonly HashSet<string> Logged = new HashSet<string>();

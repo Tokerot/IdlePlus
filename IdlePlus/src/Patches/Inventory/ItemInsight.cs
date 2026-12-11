@@ -156,6 +156,44 @@ namespace IdlePlus.Patches.Inventory {
 		private static string Percent(double value) =>
 			value.ToString(value >= 10 ? "0" : value >= 1 ? "0.#" : value >= 0.1 ? "0.##" : "0.###", CultureInfo.InvariantCulture) + "%";
 
+		// What an item goes into: the things made from it, from the game's own task list.
+		private static Dictionary<int, List<string>> _uses;
+
+		private static string UsesLine(Item item) {
+			try {
+				if (_uses == null) {
+					var tasks = TaskDatabase.Tasks;
+					if (tasks == null) return null;
+					var uses = new Dictionary<int, List<string>>();
+					foreach (var byType in tasks) {
+						if (byType.Value == null) continue;
+						foreach (var pair in byType.Value) {
+							var task = pair.Value;
+							var costs = task != null ? task.Costs : null;
+							if (costs == null || costs.Length == 0) continue;
+							var name = task.ItemReward > 0 ? global::IdlePlus.Webhooks.BossDrops.ItemName(task.ItemReward) : global::IdlePlus.Webhooks.BossDrops.Spaced(task.Name);
+							if (string.IsNullOrEmpty(name)) continue;
+							for (var i = 0; i < costs.Length; i++) {
+								var cost = costs[i];
+								if (cost == null || cost.Amount <= 0 || cost.Item <= 0) continue;
+								if (!uses.TryGetValue(cost.Item, out var list)) uses[cost.Item] = list = new List<string>();
+								if (!list.Contains(name)) list.Add(name);
+							}
+						}
+					}
+					_uses = uses;
+				}
+				if (!_uses.TryGetValue(item.ItemId, out var made) || made.Count == 0) return null;
+				var text = new StringBuilder("Used for: ");
+				for (var i = 0; i < made.Count && i < MostSources; i++) {
+					if (i > 0) text.Append(", ");
+					text.Append(made[i]);
+				}
+				if (made.Count > MostSources) text.Append($", and {made.Count - MostSources} more");
+				return text.ToString();
+			} catch { return null; }
+		}
+
 		private static string SourcesLine(Item item) {
 			if (_sources == null) {
 				if (TaskDatabase.Tasks == null) return null;
@@ -167,6 +205,8 @@ namespace IdlePlus.Patches.Inventory {
 				if (i > 0) text.Append(", ");
 				text.Append(list[i].Name);
 				if (list[i].Chance >= 0) text.Append(' ').Append(Percent(list[i].Chance));
+				// Small chances are easier to read as odds.
+				if (list[i].Chance > 0 && list[i].Chance < 1) text.Append(" (1 in ").Append(Math.Round(100.0 / list[i].Chance).ToString("N0", CultureInfo.InvariantCulture)).Append(')');
 			}
 			if (list.Count > MostSources) text.Append($", and {list.Count - MostSources} more");
 			return text.ToString();
@@ -215,6 +255,15 @@ namespace IdlePlus.Patches.Inventory {
 		// few times a second and our lines added where they are missing.
 		private static readonly List<UIItemInfo> Infos = new List<UIItemInfo>();
 		private static float _nextFind;
+
+		/// <summary>The item whose tooltip is showing, if any.</summary>
+		internal static Item Hovered() {
+			try {
+				foreach (var info in Infos)
+					if (info != null && info.gameObject.activeInHierarchy && info.CurrentItem != null) return info.CurrentItem;
+			} catch { /* none */ }
+			return null;
+		}
 
 		private static void Tooltips() {
 			if (Time.unscaledTime >= _nextFind) {
@@ -307,6 +356,8 @@ namespace IdlePlus.Patches.Inventory {
 				var lines = new List<string>();
 				var from = SourcesLine(item);
 				if (from != null) lines.Add(from);
+				var uses = UsesLine(item);
+				if (uses != null) lines.Add(uses);
 				PriceLines(item, lines);
 				if (lines.Count == 0) return;
 

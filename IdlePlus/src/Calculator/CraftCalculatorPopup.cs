@@ -481,12 +481,22 @@ namespace IdlePlus.Calculator {
 			});
 			TopLeft(toggle, 570, -72, 310, 44);
 			_countOwnedLabel = toggle.GetComponentInChildren<TextMeshProUGUI>();
+
+			// Puts what has to be bought on the to-do list, with the prices worked out here.
+			var list = MakeButton("AddToList", panel, "Add what to buy to my to-do list", NeutralButtonColor, () => {
+				if (Orders.Count == 0) { _orderCaption.gameObject.SetActive(true); _orderCaption.text = "Nothing to buy yet: press Calculate first."; return; }
+				foreach (var order in Orders) global::IdlePlus.Todo.TodoList.AddMore(order.Item, order.Amount, order.Price);
+				_orderCaption.text = "Added to your to-do list.";
+			});
+			TopLeft(list, 200, -122, 355, 36);
+			list.GetComponentInChildren<TextMeshProUGUI>().fontSize = 17;
+			list.gameObject.SetActive(global::IdlePlus.Todo.TodoList.Enabled);
 			_countOwnedLabel.fontSize = 18;
 			RefreshCountOwned();
 
 			// Result text.
 			_result = Text("Result", panel, "", 20, TextAlignmentOptions.TopLeft);
-			Stretch(_result.rectTransform, 20, 200, 20, 130);
+			Stretch(_result.rectTransform, 20, 200, 20, 168);
 			_result.enableWordWrapping = true;
 			_result.enableAutoSizing = true;
 			_result.fontSizeMin = 12;

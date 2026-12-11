@@ -131,6 +131,46 @@ does is switch screens and fill in a form that you then confirm or cancel yourse
 - **Colour themes**: recolour the interface with presets or a colour wheel (also reachable
   from the Graphics settings),
   including the picture buttons beside the inventory.
+- **Top bar**: a slim bar above the game's own header holding the character tabs, the
+  to-do list button and shortcuts to the mod's windows (wiki, profit finder, market,
+  planner, gear, loadouts, clan XP, watchlist, colours). The game screen moves down to make
+  room. Can be turned off.
+- **Middle click menu**: middle click an item, enemy, task or skill tab for a small menu:
+  its wiki page, its price history, or add it to the to-do list.
+- **In-game wiki**: the [wiki](https://idleclans.wiki/) page of what you clicked opens
+  inside the game, as simple text or as the full page
+  (which keeps the wiki's calculators working). The full page needs Microsoft's WebView2
+  runtime, which Windows 10 and 11 normally have; without it the text view is used.
+- **To-do and shopping list**: notes you tick off, item goals that tick themselves when you
+  hold enough, and level goals (type `mining 90`). An item goal can carry a price and a
+  **Buy** button that opens the game's buy offer form filled in for you to confirm.
+  The middle click menu adds an item; the craft calculator and profit finder can add what
+  they list. Saved per character.
+- **Price history**: from the middle click menu, a chart of its market price over a
+  day, a week, a month or a year, with the amount traded and the offers standing now.
+  Move the pointer over the chart for the figures at any point.
+- **Price watchlist**: set a line on an item (`below 25`, `above 40`) and get a notice once
+  each time the market crosses it.
+- **Offer marks**: each of your own market offers says whether it is still the best price,
+  or shows the price that now beats it.
+- **Drop history and kill counts**: every drop is kept per character in a file and listed in
+  the Planner. Enemy cards and the enemy popup show how many you have killed, and the
+  enemy's loot window shows rare chances as odds ("1 in 2,000") with how many kills it has
+  been since each last dropped.
+- **Trade history**: items you send to players and receive from them, listed in the Planner.
+- **Notice history**: the last 50 of the game's small notices, in the Planner, for the ones
+  that went by too fast.
+- **Skill unlocks**: a Planner page with your level in every skill and what the next levels
+  open up.
+- **Clan experience**: what each clan member gained over the last 24 hours and 7 days.
+- **Boost info** (players with premium only): an "i" on skilling tasks showing where the
+  task's speed, experience and item boosts come from. The game only knows these for the
+  task being run, so the mod remembers them and works the rest of a skill out from one run.
+- **Exterminating**: your assignment's progress on the monster's combat card and on the
+  expert who gave it.
+- **Smaller things**: what a storage's contents are worth in its title, the time on chat
+  messages in your own time zone (12 or 24 hour), "Used for" on item tooltips, and the
+  texture pack's picture on the enemy popup.
 - **Market value** on items and **enhanced inventory stats**, from the original mod.
 
 Removed from the original: chat commands and chat item display, profile viewer, edit
@@ -156,6 +196,12 @@ and move them into the libs folder in the root of the project.
 This can be done after installing BepInEx, go into the BepInEx folder and copy both `core` and `interop` 
 into the `libs` folder, after that your project should have all the dependencies needed to build
 successfully.
+
+The in-game wiki's full page view also needs two files from Microsoft's
+[Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) package
+(version 1.0.4370.26 is what the mod was built with): put `Microsoft.Web.WebView2.Core.dll`
+(from `lib_manual/netcoreapp3.0`) and `WebView2Loader.dll` (from `runtimes/win-x64/native`)
+in `libs/webview2`. They are built into `IdlePlus.dll`.
 
 Feel free to open a pull request with your changes, I'll be happy to review them when I have the time.
 
@@ -185,3 +231,38 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+### Third-party software
+The released `IdlePlus.dll` contains Microsoft's WebView2 SDK files
+(`Microsoft.Web.WebView2.Core.dll` and `WebView2Loader.dll`), used for the in-game wiki's
+full page view, under this licence:
+
+```
+Copyright (C) Microsoft Corporation. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+   * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+   * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+   * The name of Microsoft Corporation, or the names of its contributors 
+may not be used to endorse or promote products derived from this
+software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```

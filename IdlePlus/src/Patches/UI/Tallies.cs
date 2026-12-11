@@ -26,6 +26,12 @@ namespace IdlePlus.Patches.UI {
 		private static float _next, _saveAt;
 		private static CombatKillGoalCounter _counter;
 
+		/// <summary>Kills the game's fight counter doesn't show, such as those in the Arcane Tower.</summary>
+		internal static void AddKills(long count) {
+			if (count <= 0 || _for == null) return;
+			_kills += count; _dirty = true;
+		}
+
 		private static string FileFor(string name) {
 			var safe = new StringBuilder();
 			foreach (var c in name) safe.Append(char.IsLetterOrDigit(c) ? c : '_');

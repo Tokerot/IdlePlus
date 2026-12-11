@@ -173,7 +173,15 @@ namespace IdlePlus.Unity {
 				var bar = header != null ? header.GetComponent<Image>() : null;
 				if (bar != null) bar.color = Clear;
 			}
+			Buttons(panel);
+		}
 
+		/// <summary>Gives the plain buttons under something the look of the game's own buttons.</summary>
+		public static void DressButtons(Transform under) {
+			try { if (under != null && Capture()) Buttons(under); } catch { /* they keep their plain look */ }
+		}
+
+		private static void Buttons(Transform panel) {
 			foreach (var button in panel.GetComponentsInChildren<Button>(true)) {
 				if (button == null) continue;
 				var at = button.transform;

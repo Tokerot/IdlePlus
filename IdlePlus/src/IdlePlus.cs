@@ -25,7 +25,7 @@ namespace IdlePlus {
 			ModAuthor = "Uraxys",
 			ModID = "idleplus",
 			ModGuid = "dev.uraxys.idleplus",
-			ModVersion = "2.14.0"
+			ModVersion = "3.0.0"
 #if DEBUG
 			             + "-DEBUG";
 #else
@@ -37,6 +37,7 @@ namespace IdlePlus {
 		
 		public override void Load() {
 			IdleLog.Logger = Log;
+			if (!global::IdlePlus.Wiki.WikiLibrary.Prepare()) Log.LogWarning("Wiki: the full page view is unavailable: " + global::IdlePlus.Wiki.WikiLibrary.Failure);
 			IdleLog.Info($"Loading Idle Plus v{ModVersion}...");
 			
 			TexturePackManager.Load();
@@ -54,6 +55,8 @@ namespace IdlePlus {
 			var harmony = new Harmony(ModGuid);
 			harmony.PatchAll();
 			global::IdlePlus.Webhooks.WebhookPatches.Apply(harmony);
+			global::IdlePlus.Records.DropLog.Apply(harmony);
+			global::IdlePlus.Wiki.WikiWindow.Apply(harmony);
 			global::IdlePlus.BirdWatching.BirdWatchingExtras.Apply(harmony);
 			
 			// Events
